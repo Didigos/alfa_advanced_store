@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { clsx } from "clsx"
 import { motion } from "motion/react"
 import { Loader2, X, TriangleAlert } from "lucide-react"
+import { t } from "@/lib/i18n"
 
 export const cx = clsx
 
@@ -162,12 +163,12 @@ export function Loading() {
 
 // a chamada falhou: mostra o motivo (em vez de ficar carregando para sempre) e deixa tentar de novo
 export function LoadError({ result, onRetry }: { result: unknown; onRetry?: () => void }) {
-  const message = (result as { message?: string } | null)?.message || "Não deu para carregar. Veja o console do servidor (F8 / txAdmin)."
+  const message = (result as { message?: string } | null)?.message || t("Não deu para carregar. Veja o console do servidor (F8 / txAdmin).")
   return (
     <div className="flex-1 flex flex-col items-center justify-center gap-3 py-10 text-center">
       <TriangleAlert size={22} className="text-warn" />
       <div className="text-[0.8125rem] text-text max-w-[28rem] leading-relaxed">{message}</div>
-      {onRetry && <Button small onClick={onRetry}>Tentar de novo</Button>}
+      {onRetry && <Button small onClick={onRetry}>{t("Tentar de novo")}</Button>}
     </div>
   )
 }
