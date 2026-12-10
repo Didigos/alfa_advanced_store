@@ -1,0 +1,178 @@
+Config = {}
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- alfa_advanced_store · configuração
+-- Lojas, produtos, preços, locais, donos, caixa, entregas e roubo são feitos no painel da staff (/lojasadmin) e ficam no banco.
+-- Aqui ficam as integrações com a sua base e os valores de fábrica.
+-----------------------------------------------------------------------------------------------------------------------------------------
+Config.Framework = "auto"   -- "auto" | "vrp" | "qbcore" | "qbox" | "esx" | "custom" (base própria: preencha bridge/custom.lua)
+Config.Inventory = "auto"   -- "auto" (usa ox_inventory se estiver ligado) | "ox_inventory" | "framework"
+Config.Locale = "pt-BR"     -- arquivo de locales/ (pt-BR, en)
+Config.Currency = "R$"      -- símbolo do dinheiro nas telas
+
+-- nome e logo que aparecem no tablet. Logo: caminho de uma imagem (ex: "nui://alfa_advanced_store/logo/claro.png").
+-- Sem logo, aparece o nome. "light" = tema claro, "dark" = tema escuro.
+Config.Brand = { name = "Lojas da cidade", logo = { light = "", dark = "" } }
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- COMANDOS E TECLAS
+-----------------------------------------------------------------------------------------------------------------------------------------
+Config.AdminCommand = "lojasadmin"     -- painel da staff
+Config.ManageCommand = "minhaloja"     -- tablet do dono e dos funcionários
+Config.InteractKey = 38                -- E: abrir a loja, caixa, entregar caixa, roubar
+Config.InteractDistance = 2.0
+Config.DrawDistance = 25.0             -- distância para criar o NPC e mostrar o aviso
+
+-- quem abre o painel da staff: qualquer um com a ace abaixo, ou o grupo de staff da sua base
+Config.Admin = {
+    ace = "alfa_advanced_store.admin",   -- add_ace group.admin alfa_advanced_store.admin allow
+    vrpGroup = "Admin", vrpLevel = 2,     -- vRP
+    qbPermissions = { "admin", "god" },   -- QBCore / Qbox
+    esxGroups = { "admin", "superadmin" },-- ESX
+}
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- DINHEIRO
+-----------------------------------------------------------------------------------------------------------------------------------------
+Config.VrpMoneyItem = "dollars"        -- vRP: dinheiro na mochila
+Config.VrpDirtyItem = "dollarsz"       -- vRP: dinheiro sujo (recompensa de roubo). nil = dinheiro limpo
+Config.DirtyAccount = "black_money"    -- ESX: conta do dinheiro sujo. QBCore/Qbox: item "markedbills" (abaixo)
+Config.QbDirtyItem = "markedbills"
+Config.CardItem = "creditcard"         -- pagamento "Cartão": exige este item na mochila e cobra do banco. nil = não exige
+
+-- para onde vai o imposto de cada venda das lojas de jogador. Padrão: some da economia (sumidouro).
+-- Troque para mandar para o cofre do governo, por exemplo: exports.alfa_orgs:AddBalance("Governo", amount, "Imposto")
+function Config.PayTax(amount, shop)
+end
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- POLÍCIA (roubo)
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- grupos que contam como polícia em serviço (vRP: HasService; QBCore/Qbox: job + onduty; ESX: job)
+Config.PoliceGroups = { "Police" }
+Config.PoliceJobs = { "police", "sheriff" }
+
+-- alerta de roubo. Padrão: NotifyPush (o evento que os scripts de roubo antigos usam) para os policiais em serviço.
+-- Use o seu dispatch aqui, se tiver um. coords = vector3, shop = { id, name }, kind = "register" | "safe"
+function Config.PoliceAlert(coords, shop, kind, sources)
+    local text = (kind == "safe" and "Cofre arrombado" or "Caixa registradora") .. " · " .. shop.name
+    for _, source in ipairs(sources) do
+        TriggerClientEvent("NotifyPush", source, { code = 31, title = "Roubo à loja", text = text, x = coords.x, y = coords.y, z = coords.z, time = "Agora", blipColor = 1 })
+    end
+end
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- ATACADISTA (de onde sai a missão de entrega)
+-----------------------------------------------------------------------------------------------------------------------------------------
+Config.Wholesale = {
+    label = "Atacadista",
+    coords = vector4(812.45, -2985.22, 6.02, 87.0),        -- onde o funcionário pega o caminhão
+    spawn = vector4(805.10, -2978.70, 6.02, 270.0),        -- onde o caminhão aparece
+    blip = { sprite = 478, color = 5 },
+    loadTime = 8,                                           -- segundos carregando as caixas
+}
+
+-- caminhão pelo tamanho do pedido (caixas). O primeiro que comporta o pedido é usado.
+Config.Trucks = {
+    { model = "speedo", crates = 6 },
+    { model = "benson", crates = 14 },
+    { model = "mule", crates = 30 },
+    { model = "pounder", crates = 60 },
+}
+Config.CrateProp = "prop_cs_cardbox_01"
+Config.ItemsPerCrate = 20          -- unidades de produto por caixa (padrão de cada loja; o admin muda por loja)
+Config.MissionTime = 30            -- minutos para terminar a entrega
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- MODELOS DE LOJA (o admin escolhe um ao criar a loja; departamentos e produtos de exemplo vêm daqui)
+-- item = nome do item no seu inventário. price = preço de venda, cost = preço de custo no atacadista.
+-- Itens que não existem no seu inventário são ignorados ao criar a loja.
+-----------------------------------------------------------------------------------------------------------------------------------------
+Config.Models = {
+    convenience = {
+        label = "Conveniência", icon = "store", blip = { sprite = 52, color = 2 }, npc = "mp_m_shopkeep_01",
+        departments = { { id = "drinks", name = "Bebidas" }, { id = "food", name = "Lanches" }, { id = "misc", name = "Utilidades" } },
+        products = {
+            { item = "water", dept = "drinks", price = 4, cost = 2 },
+            { item = "cola", dept = "drinks", price = 6, cost = 3 },
+            { item = "coffee", dept = "drinks", price = 9, cost = 4 },
+            { item = "sandwich", dept = "food", price = 14, cost = 7 },
+            { item = "donut", dept = "food", price = 8, cost = 3 },
+            { item = "chocolate", dept = "food", price = 6, cost = 2 },
+            { item = "cellphone", dept = "misc", price = 600, cost = 400 },
+            { item = "radio", dept = "misc", price = 900, cost = 600 },
+        },
+    },
+    market = {
+        label = "Mercado", icon = "shopping-cart", blip = { sprite = 52, color = 2 }, npc = "mp_m_shopkeep_01",
+        departments = { { id = "drinks", name = "Bebidas" }, { id = "food", name = "Mercearia" }, { id = "hygiene", name = "Higiene" } },
+        products = {},
+    },
+    tools = {
+        label = "Ferramentas", icon = "wrench", blip = { sprite = 566, color = 47 }, npc = "s_m_m_lathandy_01",
+        departments = { { id = "tools", name = "Ferramentas" }, { id = "repair", name = "Reparo" } },
+        products = {},
+    },
+    pharmacy = {
+        label = "Farmácia", icon = "pill", blip = { sprite = 51, color = 1 }, npc = "s_m_m_doctor_01",
+        departments = { { id = "meds", name = "Remédios" }, { id = "care", name = "Cuidados" } },
+        products = {},
+    },
+    electronics = {
+        label = "Eletrônicos", icon = "smartphone", blip = { sprite = 459, color = 3 }, npc = "a_m_y_business_02",
+        departments = { { id = "phones", name = "Celulares" }, { id = "acc", name = "Acessórios" } },
+        products = {},
+    },
+    weapons = {
+        label = "Armas", icon = "crosshair", blip = { sprite = 110, color = 1 }, npc = "s_m_y_ammucity_01",
+        departments = { { id = "guns", name = "Armas" }, { id = "ammo", name = "Munição" } },
+        products = {},
+    },
+    fishing = {
+        label = "Pesca", icon = "fish", blip = { sprite = 68, color = 3 }, npc = "a_m_m_hillbilly_01",
+        departments = { { id = "gear", name = "Equipamento" }, { id = "bait", name = "Iscas" } },
+        products = {},
+    },
+    illegal = {
+        label = "Ilegal", icon = "skull", blip = false, npc = "g_m_y_mexgoon_01",
+        departments = { { id = "goods", name = "Mercadorias" } },
+        products = {},
+    },
+}
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- VALORES DE FÁBRICA DE UMA LOJA NOVA (o admin muda tudo no painel, loja por loja)
+-----------------------------------------------------------------------------------------------------------------------------------------
+Config.ShopDefaults = {
+    payments = { cash = true, bank = true, card = false },
+    purchasable = { enabled = false, price = 100000, tax = 5, priceMin = 30, priceMax = 50, commissionMax = 10, lostAfterDays = 7, inactiveDays = 14, orgAllowed = true, cityFallback = true, refund = 50 },
+    pos = { enabled = true, selfCheckout = true, queueLimit = 4, cashierDiscount = 10, managerDiscount = 20 },
+    restock = { auto = true, autoMinutes = 20, freight = 80, mission = true, perCrate = 15, itemsPerCrate = 20, cityRestock = true },
+    robbery = { enabled = true, minPolice = 3, cooldown = 45, registerTime = 20, safeTime = 60, register = { 200, 600 }, safe = { 1000, 3000 }, alert = true, takeVault = false },
+}
+
+-- cargos da loja e o que cada um pode fazer (o Dono muda no tablet). discount = desconto máximo no caixa (%).
+Config.Roles = {
+    { id = "owner", label = "Dono", perms = { sell = true, restock = true, order = true, delivery = true, prices = true, staff = true, withdraw = true }, discount = 100 },
+    { id = "manager", label = "Gerente", perms = { sell = true, restock = true, order = true, delivery = true, prices = true, staff = true, withdraw = false }, discount = 20 },
+    { id = "stock", label = "Estoquista", perms = { sell = false, restock = true, order = true, delivery = true, prices = false, staff = false, withdraw = false }, discount = 0 },
+    { id = "cashier", label = "Caixa", perms = { sell = true, restock = false, order = false, delivery = true, prices = false, staff = false, withdraw = false }, discount = 10 },
+}
+
+-- organização dona da loja: quem da org manda nela. vRP: nível do grupo (1 = topo). Com alfa_orgs, o líder da org é sempre Dono.
+Config.OrgOwnerLevel = 1      -- nível do grupo que vira Dono
+Config.OrgManagerLevel = 2    -- nível do grupo que vira Gerente (0 = nenhum)
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- NOTIFICAÇÃO (server). nil = a da sua base (vRP "Notify", QBCore:Notify, qbx_core, esx:showNotification).
+-- kind = "success" | "error" | "info" | "warning"
+-----------------------------------------------------------------------------------------------------------------------------------------
+Config.Notify = nil
+-- function Config.Notify(source, kind, text)
+--     TriggerClientEvent("ox_lib:notify", source, { type = kind, description = text })
+-- end
+
+-- vRP: arquivo com a lista de itens (para nome, imagem e peso)
+Config.VrpItemFile = "config/Item.lua"
+-- imagem do item no painel. {index} = nome da imagem do item. Troque pelo caminho do seu inventário.
+Config.ItemImage = "nui://inventory/web-side/images/{index}.png"
