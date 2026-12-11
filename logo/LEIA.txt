@@ -1,0 +1,1 @@
+Coloque aqui o logo da sua cidade (ex: claro.png e escuro.png) e aponte em Config.Brand.logo.
