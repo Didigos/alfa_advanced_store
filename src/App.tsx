@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { AnimatePresence } from "motion/react"
 import { Toaster } from "@/components/common"
 import { ShopScreen } from "@/screens/ShopScreen"
@@ -48,10 +48,25 @@ export default function App() {
     })
   }, [open, set])
 
+  // FiveM: depois do SetNuiFocus a página ainda não recebe teclado até o primeiro clique.
+  // Sem isso o Esc só funciona depois de clicar em algo. Damos o foco assim que uma tela abre.
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!screen) return
+    const grab = () => {
+      window.focus()
+      const active = document.activeElement
+      if (!active || active === document.body) rootRef.current?.focus({ preventScroll: true })
+    }
+    grab()
+    const timers = [50, 200, 500].map((ms) => setTimeout(grab, ms))
+    return () => timers.forEach(clearTimeout)
+  }, [screen])
+
   const key = screen ? screen + ":" + ((data as { id?: number; shopId?: number })?.id ?? (data as { shopId?: number })?.shopId ?? "") : ""
 
   return (
-    <div className={`theme-${theme} fixed inset-0 font-sans text-text select-none`} style={{ background: isBrowser() ? (theme === "claro" ? "#dfe5ee" : "#060a14") : "transparent" }}>
+    <div ref={rootRef} tabIndex={-1} className={`theme-${theme} fixed inset-0 font-sans text-text select-none outline-none`} style={{ background: isBrowser() ? (theme === "claro" ? "#dfe5ee" : "#060a14") : "transparent" }}>
       <div style={{ visibility: marking ? "hidden" : "visible" }}>
         <AnimatePresence mode="wait">
           {screen === "shop" && <ShopScreen key={key} view={data as ShopView} />}
