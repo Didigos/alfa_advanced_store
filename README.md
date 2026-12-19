@@ -1,6 +1,6 @@
 # alfa_advanced_store
 
-Lojas de departamento e conveniência para FiveM. A staff monta as lojas dentro do jogo, jogadores e organizações podem comprar e administrar a própria loja, funcionários atendem no **caixa (PDV)** com fila e desconto por cargo, o estoque é reposto pelo **atacadista** (entrega automática ou missão de caminhão) e as lojas podem ser **roubadas** (caixa e cofre, com aviso à polícia).
+Lojas de departamento e conveniência para FiveM. A staff monta as lojas dentro do jogo, jogadores e organizações podem comprar e administrar a própria loja, funcionários atendem no **caixa (PDV)** com fila e desconto por cargo, o estoque é reposto pelo **atacadista** (entrega automática ou missão em que o funcionário busca as caixas com o próprio veículo) e as lojas podem ser **roubadas** (caixa e cofre, com aviso à polícia).
 
 **Funciona com:** vRP, QBCore, Qbox e ESX (detecta sozinho), com ou sem ox_inventory, e base própria pelo `bridge/custom.lua`. **Precisa de:** oxmysql. Organizações do `alfa_orgs` são reconhecidas sozinhas.
 
@@ -41,8 +41,9 @@ No mundo: **E** no atendente abre a loja. Cada loja pode ter várias **registrad
 - **Caixa (PDV):** fila de clientes, itens de cada um, desconto até o limite do cargo, forma de pagamento, **Cobrar cliente** (o cliente aceita ou recusa na tela dele) ou mandar para o autoatendimento. Vendas e comissão do turno.
 - **Tablet da loja** (`/minhaloja` ou "Gerenciar" dentro da loja), conforme o cargo:
   - Visão geral: vendas de hoje, 7 dias, lucro estimado, cofre, gráfico, mais vendidos, acabando.
-  - Estoque e pedidos: estoque, preço dentro da faixa que a cidade deixa, promoção por horas, pedido ao atacadista (automático com frete ou com caminhão).
-  - Entregas: pedidos esperando entregador. No atacadista (marker no chão) o entregador pega o caminhão, leva as caixas da pilha até a traseira, uma a uma, dirige até a doca da loja, tira cada caixa do caminhão e coloca na doca, tudo com animação. Ganha por caixa, pago pelo cofre. Com `Config.Wholesale.manualLoad = false` o carregamento vira uma barra rápida.
+  - Estoque e pedidos: estoque, preço dentro da faixa que a cidade deixa, promoção por horas, pedido ao atacadista (automático com frete ou buscando no atacadista).
+  - Entregas: pedidos esperando entregador. O entregador vai ao atacadista com o próprio veículo, leva as caixas da pilha até o porta-malas, uma a uma, dirige até a doca da loja, tira cada caixa e coloca na doca, tudo com animação. Se o pedido não couber no veículo, ele volta para buscar o resto. Se o veículo com as caixas sumir ou for destruído, a entrega é cancelada. Ganha por caixa, pago pelo cofre. Com `Config.Wholesale.manualLoad = false`, ele para o veículo no ponto do fornecedor e o carregamento vira uma barra rápida.
+  - Veículos aceitos: `Config.DeliveryVehicles`. Com `models` vazio, aceita qualquer carro e a capacidade vem da classe (motos, bicicletas, barcos e aeronaves não servem). Preenchido, só aceita os modelos da lista, ex.: `{ speedo = 20, burrito = 15 }` (número = caixas que cabem).
   - Equipe: comissão da loja, contratar por passaporte, cargo, comissão de cada um, demitir, e a tabela do que cada cargo pode fazer (só o Dono muda).
   - Financeiro: cofre (sacar/depositar), vendas, movimentos e **Devolver loja** para a cidade.
 
@@ -115,7 +116,7 @@ Arquivos abertos na versão protegida (escrow): `config/`, `locales/`, `bridge/`
 
 ## English
 
-Department and convenience stores for FiveM (vRP, QBCore, Qbox, ESX, custom). Staff build stores in game (`/lojasadmin`), players and organizations can buy and run them (`/minhaloja`), employees work a **POS register** with a queue and role-based discounts, stock is restocked from the **wholesaler** (automatic delivery or truck mission), and stores can be **robbed** (register and safe, with police alert).
+Department and convenience stores for FiveM (vRP, QBCore, Qbox, ESX, custom). Staff build stores in game (`/lojasadmin`), players and organizations can buy and run them (`/minhaloja`), employees work a **POS register** with a queue and role-based discounts, stock is restocked from the **wholesaler** (automatic delivery or a mission where the employee picks up the crates with their own vehicle), and stores can be **robbed** (register and safe, with police alert).
 
 1. Drop `alfa_advanced_store` in `resources`, `ensure` it after your framework and `oxmysql`.
 2. Tables are created on first start (or run `install.sql`).
@@ -123,7 +124,3 @@ Department and convenience stores for FiveM (vRP, QBCore, Qbox, ESX, custom). St
 4. In game: `/lojasadmin` → New store. It is created paused where you stand; mark the points under Locations and turn it on.
 
 API, hooks and events are listed above. The UI is translated through `locales/en.lua` (`ui` table, keyed by the Portuguese text).
-
-## Caminhão da entrega e garagens
-
-O caminhão da entrega já sai destrancado e com a marca `Entity(veh).state.unlocked = true`, que a nation-garages exige para o motor ligar. Se o seu servidor usa outro sistema de chaves (qb-vehiclekeys, qbx_vehiclekeys...), dê a chave em `Config.OnTruckSpawn(source, vehicle, plate)`, no `config/config.lua`.

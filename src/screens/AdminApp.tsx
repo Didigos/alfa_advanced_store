@@ -207,7 +207,7 @@ type SinglePoint = "npc" | "safe" | "dock"
 const POINTS: { id: SinglePoint; label: string; hint: string }[] = [
   { id: "npc", label: "Atendente (NPC)", hint: "Onde o cliente abre a loja" },
   { id: "safe", label: "Cofre", hint: "Roubo do cofre" },
-  { id: "dock", label: "Doca de entrega", hint: "Onde o caminhão descarrega" },
+  { id: "dock", label: "Doca de entrega", hint: "Onde as caixas da entrega são deixadas" },
 ]
 
 const coords = (p?: Point) => (p ? `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}` : t("não marcado"))
@@ -439,7 +439,7 @@ function OpsTab({ shop, patch }: { shop: AdminShop; patch: (p: Partial<AdminShop
           <Field label={t("Tempo de entrega (min)")}><Input type="number" value={r.autoMinutes} onChange={(e) => setR({ autoMinutes: n(e.target.value) })} /></Field>
           <Field label={t("Frete")}><Input type="number" value={r.freight} onChange={(e) => setR({ freight: n(e.target.value) })} /></Field>
         </div>
-        <Toggle on={r.mission} onChange={(v) => setR({ mission: v })} label={t("Missão de entrega com caminhão")} />
+        <Toggle on={r.mission} onChange={(v) => setR({ mission: v })} label={t("Missão de entrega (funcionário busca as caixas)")} />
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("Entregador ganha por caixa")}><Input type="number" value={r.perCrate} onChange={(e) => setR({ perCrate: n(e.target.value) })} /></Field>
           <Field label={t("Itens por caixa")}><Input type="number" value={r.itemsPerCrate} onChange={(e) => setR({ itemsPerCrate: n(e.target.value) })} /></Field>
