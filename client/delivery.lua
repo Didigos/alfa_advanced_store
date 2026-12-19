@@ -1,19 +1,19 @@
 -----------------------------------------------------------------------------------------------------------------------------------------
 -- alfa_advanced_store · missão de entrega
---   fornecedor (marker) -> pega o caminhão -> leva as caixas da pilha até o caminhão (ou barra rápida)
---   -> dirige até a doca -> tira caixa por caixa do caminhão e coloca na doca
+--   fornecedor -> leva as caixas da pilha até o porta-malas do próprio veículo (ou barra rápida com o veículo parado no ponto)
+--   -> dirige até a doca -> tira caixa por caixa do veículo e coloca na doca -> se faltar caixa, volta ao fornecedor
 -----------------------------------------------------------------------------------------------------------------------------------------
 Delivery = {
-    mission = nil, step = nil, truck = nil, crate = nil, blip = nil, carrying = false, prompting = false,
-    delivered = 0, loaded = 0, busy = false, pile = {}, docked = {},
+    mission = nil, step = nil, vehicle = nil, crate = nil, blip = nil, carrying = false, prompting = false,
+    delivered = 0, inVehicle = 0, capacity = 0, trip = 1, busy = false, pile = {}, docked = {},
 }
 
 local function hud()
     local m = Delivery.mission
     if not m then return Store.nui("mission", false) end
     Store.nui("mission", {
-        order = m.order, shopName = m.shopName, crates = m.crates, delivered = Delivery.delivered, loaded = Delivery.loaded,
-        pay = m.pay, step = Delivery.step, endsAt = m.endsAt, now = GetGameTimer(), cancelKey = Config.DeliveryCancelKey or "F7",
+        order = m.order, shopName = m.shopName, crates = m.crates, delivered = Delivery.delivered, loaded = Delivery.inVehicle,
+        capacity = Delivery.capacity, trip = Delivery.trip, pay = m.pay, step = Delivery.step, endsAt = m.endsAt, now = GetGameTimer(), cancelKey = Config.DeliveryCancelKey or "F7",
     })
 end
 
@@ -113,16 +113,22 @@ local function stackPosition(base, index, heading)
     return vector3(base.x + math.cos(rad) * side, base.y + math.sin(rad) * side, base.z - 0.98 + layer * 0.42)
 end
 
+-- caixas que ainda estão no fornecedor
+local function remaining()
+    local m = Delivery.mission
+    return m and math.max(0, m.crates - Delivery.delivered - Delivery.inVehicle) or 0
+end
+
 local function buildPile()
     clearProps(Delivery.pile)
-    local p = Config.Wholesale.pile
+    local p = Delivery.mission and Delivery.mission.pile
     local hash = crateModel()
     if not p or not hash then return end
-    local visible = math.min(Delivery.mission.crates - Delivery.loaded, 12)
+    local visible = math.min(remaining(), 12)
     for i = 1, visible do
-        local pos = stackPosition(p, i, p.w)
+        local pos = stackPosition(p, i, p.h)
         local obj = CreateObject(hash, pos.x, pos.y, pos.z, false, false, false)
-        SetEntityHeading(obj, p.w or 0.0)
+        SetEntityHeading(obj, p.h or 0.0)
         FreezeEntityPosition(obj, true)
         Delivery.pile[#Delivery.pile + 1] = obj
     end
@@ -132,7 +138,7 @@ local function takeFromPile()
     local obj = table.remove(Delivery.pile)
     if obj and DoesEntityExist(obj) then DeleteEntity(obj) end
     -- ainda falta caixa mas a pilha visível acabou: repõe
-    if #Delivery.pile == 0 and Delivery.mission and Delivery.loaded + 1 < Delivery.mission.crates then buildPile() end
+    if #Delivery.pile == 0 and remaining() > 1 then buildPile() end
 end
 
 local function leaveOnDock()
@@ -148,57 +154,69 @@ local function leaveOnDock()
 end
 
 -----------------------------------------------------------------------------------------------------------------------------------------
--- CAMINHÃO
+-- VEÍCULO DO JOGADOR
 -----------------------------------------------------------------------------------------------------------------------------------------
-local function spawnTruck()
-    local m = Delivery.mission
-    local hash = World.loadModel(m.truck)
-    if not hash then return nil end
-    local truck = CreateVehicle(hash, m.spawn.x, m.spawn.y, m.spawn.z, m.spawn.h or 0.0, true, false)
-    SetVehicleOnGroundProperly(truck)
-    SetEntityAsMissionEntity(truck, true, true)
-    SetVehicleNumberPlateText(truck, "ENTREGA")
-    SetModelAsNoLongerNeeded(hash)
-    return truck
+local modelCapacity
+-- quantas caixas cabem (0 = não serve). Mesma regra do servidor: lista de modelos ou classe
+local function capacityOf(vehicle)
+    local cfg = Config.DeliveryVehicles or {}
+    if not modelCapacity then
+        modelCapacity = {}
+        for model, n in pairs(cfg.models or {}) do modelCapacity[joaat(model)] = tonumber(n) or 0 end
+    end
+    if next(modelCapacity) then return modelCapacity[GetEntityModel(vehicle)] or 0 end
+    return tonumber((cfg.classes or {})[GetVehicleClass(vehicle)]) or 0
 end
 
--- ponto atrás do caminhão (onde põe e tira as caixas)
-local function truckRear(truck)
-    local min = GetModelDimensions(GetEntityModel(truck))
-    return GetOffsetFromEntityInWorldCoords(truck, 0.0, min.y - 0.7, 0.0)
+-- o veículo que já tem as caixas, ou o mais perto do jogador (até 8 m)
+local function currentVehicle()
+    local v = Delivery.vehicle and NetworkDoesNetworkIdExist(Delivery.vehicle) and NetToVeh(Delivery.vehicle) or 0
+    if v ~= 0 and DoesEntityExist(v) then return v end
+    return nil
 end
 
-local function rearDoors(truck, open)
+local function nearestVehicle(here)
+    if Delivery.inVehicle > 0 then return currentVehicle() end
+    local best, bestDist = nil, 8.0
+    local last = GetVehiclePedIsIn(PlayerPedId(), true)
+    if last ~= 0 and DoesEntityExist(last) and #(GetEntityCoords(last) - here) < bestDist then return last end
+    for _, v in ipairs(GetGamePool("CVehicle")) do
+        local d = #(GetEntityCoords(v) - here)
+        if d < bestDist then best, bestDist = v, d end
+    end
+    return best
+end
+
+-- ponto atrás do veículo (onde põe e tira as caixas)
+local function vehicleRear(vehicle)
+    local min = GetModelDimensions(GetEntityModel(vehicle))
+    return GetOffsetFromEntityInWorldCoords(vehicle, 0.0, min.y - 0.7, 0.0)
+end
+
+local function rearDoors(vehicle, open)
     for _, door in ipairs({ 2, 3, 5 }) do
-        if open then SetVehicleDoorOpen(truck, door, false, false) else SetVehicleDoorShut(truck, door, false) end
+        if open then SetVehicleDoorOpen(vehicle, door, false, false) else SetVehicleDoorShut(vehicle, door, false) end
     end
 end
 
 -----------------------------------------------------------------------------------------------------------------------------------------
 -- COMEÇO, PASSOS E FIM
 -----------------------------------------------------------------------------------------------------------------------------------------
-local function finish(keepTruck)
+local function finish()
     dropCrate()
     clearProps(Delivery.pile)
     if Delivery.blip then RemoveBlip(Delivery.blip) end
     Delivery.blip = nil
-    local truck = Delivery.truck
+    local vehicle = currentVehicle()
+    if vehicle then rearDoors(vehicle, false) end
     local docked = {}
     for i, obj in ipairs(Delivery.docked) do docked[i] = obj end
     Delivery.docked = {}
-    Delivery.mission, Delivery.step, Delivery.truck, Delivery.delivered, Delivery.loaded = nil, nil, nil, 0, 0
+    Delivery.mission, Delivery.step, Delivery.vehicle, Delivery.delivered, Delivery.inVehicle, Delivery.capacity, Delivery.trip = nil, nil, nil, 0, 0, 0, 1
     Delivery.prompting, Delivery.busy = false, false
     World.setPrompt(nil)
     hud()
     SetTimeout(8000, function() clearProps(docked) end)   -- as caixas da doca somem depois de um tempo
-    if truck and DoesEntityExist(truck) and not keepTruck then
-        SetTimeout(4000, function()
-            if DoesEntityExist(truck) then
-                SetEntityAsMissionEntity(truck, true, true)
-                DeleteVehicle(truck)
-            end
-        end)
-    end
 end
 
 RegisterNetEvent("alfa_advanced_store:mission", function(data)
@@ -206,30 +224,42 @@ RegisterNetEvent("alfa_advanced_store:mission", function(data)
     data.endsAt = GetGameTimer() + (data.deadline or 1800) * 1000
     Delivery.mission = data
     Delivery.step = "go"
-    Delivery.delivered, Delivery.loaded = 0, 0
+    Delivery.delivered, Delivery.inVehicle, Delivery.capacity, Delivery.trip, Delivery.vehicle = 0, 0, 0, 1, nil
     setBlip(data.wholesale, data.wholesale.label or "Atacadista")
     hud()
 end)
 
 RegisterNetEvent("alfa_advanced_store:missionStep", function(data)
-    if not Delivery.mission then return end
-    if data.step == "load" then
-        Delivery.loaded = data.loaded or Delivery.loaded
-    elseif data.step == "drive" then
-        Delivery.step = "drive"
-        Delivery.loaded = Delivery.mission.crates
-        clearProps(Delivery.pile)
-        if Delivery.truck and DoesEntityExist(Delivery.truck) then rearDoors(Delivery.truck, false) end
-        setBlip(Delivery.mission.dock, Delivery.mission.shopName)
-    elseif data.step == "unload" then
-        Delivery.delivered = data.delivered or Delivery.delivered
-    elseif data.step == "done" then
-        Delivery.delivered = Delivery.mission.crates
-        finish(false)
+    local m = Delivery.mission
+    if not m then return end
+    if data.step == "done" then
+        Delivery.delivered = m.crates
+        finish()
         return
     elseif data.step == "cancel" then
-        finish(false)
+        finish()
         return
+    end
+    Delivery.inVehicle = data.inVehicle or Delivery.inVehicle
+    Delivery.delivered = data.delivered or Delivery.delivered
+    Delivery.capacity = data.capacity or Delivery.capacity
+    Delivery.vehicle = data.vehicle or Delivery.vehicle
+    Delivery.trip = data.trip or Delivery.trip
+    if data.reject and not Delivery.carrying and Config.Wholesale.manualLoad then
+        attachCrate()   -- o servidor recusou: a caixa volta para a mão
+    end
+    if data.step == "drive" then
+        Delivery.step = "drive"
+        clearProps(Delivery.pile)
+        local vehicle = currentVehicle()
+        if vehicle then rearDoors(vehicle, false) end
+        setBlip(m.dock, m.shopName)
+    elseif data.step == "next" then
+        -- o veículo esvaziou e falta caixa: volta ao fornecedor
+        Delivery.step = "go"
+        local vehicle = currentVehicle()
+        if vehicle then rearDoors(vehicle, false) end
+        setBlip(m.wholesale, m.wholesale.label or "Atacadista")
     end
     hud()
 end)
@@ -269,7 +299,6 @@ CreateThread(function()
             local ped = PlayerPedId()
             local here = GetEntityCoords(ped)
             local wanted = false
-            local truck = Delivery.truck
             if Delivery.carrying then
                 sleep = 0
                 keepCarry()
@@ -285,66 +314,80 @@ CreateThread(function()
             elseif Delivery.busy then
                 sleep = 0
             elseif Delivery.step == "go" then
-                -- fornecedor: marker e pegar o caminhão
+                -- fornecedor: GPS até lá; perto, aparece a pilha (manual) ou o ponto para parar o veículo (rápido)
                 local w = vector3(m.wholesale.x, m.wholesale.y, m.wholesale.z)
-                local d = #(here - w)
-                if d < 50.0 then
+                local pilePos = vector3(m.pile.x, m.pile.y, m.pile.z)
+                if Config.Wholesale.manualLoad then
+                    if #(here - pilePos) < 60.0 then
+                        Delivery.step = "loading"
+                        buildPile()
+                        hud()
+                    end
+                elseif #(here - w) < 50.0 then
                     sleep = 0
                     marker(w)
-                    if d < 2.0 then
+                    local vehicle = GetVehiclePedIsIn(ped, false)
+                    if #(here - w) < 4.0 and vehicle ~= 0 and GetPedInVehicleSeat(vehicle, -1) == ped then
                         wanted = true
-                        if Config.Wholesale.manualLoad then
-                            prompt("E", L("prompt_start_load"), m.wholesale.label)
-                            if pressed() then
-                                Delivery.truck = spawnTruck()
-                                if Delivery.truck then rearDoors(Delivery.truck, true) end
-                                Delivery.step = "loading"
-                                buildPile()
-                                hud()
-                            end
+                        if capacityOf(vehicle) <= 0 then
+                            prompt("!", L("vehicle_not_allowed"), m.wholesale.label)
                         else
-                            prompt("E", L("prompt_load", m.crates), m.wholesale.label)
+                            prompt("E", L("prompt_load"), ("%d/%d"):format(math.min(capacityOf(vehicle), remaining()), remaining()))
                             if pressed() then
                                 act(function()
-                                    Delivery.truck = spawnTruck()
                                     Delivery.step = "loading"
                                     hud()
-                                    FreezeEntityPosition(ped, true)
+                                    FreezeEntityPosition(vehicle, true)
                                     Store.nui("progress", { text = L("loading_truck"), time = m.loadTime })
                                     Wait(m.loadTime * 1000)
-                                    FreezeEntityPosition(ped, false)
+                                    FreezeEntityPosition(vehicle, false)
                                     Store.nui("progress", false)
-                                    TriggerServerEvent("alfa_advanced_store:mission:loaded")
+                                    TriggerServerEvent("alfa_advanced_store:mission:loaded", VehToNet(vehicle), capacityOf(vehicle))
+                                    if Delivery.step == "loading" then Delivery.step = "go" end   -- se o servidor recusar, tenta de novo
                                 end)
                             end
                         end
                     end
                 end
-            elseif Delivery.step == "loading" and Config.Wholesale.manualLoad and truck and DoesEntityExist(truck) then
-                -- pilha -> caminhão, caixa por caixa
-                local pile = Config.Wholesale.pile
-                local pilePos = vector3(pile.x, pile.y, pile.z)
-                local rear = truckRear(truck)
+            elseif Delivery.step == "loading" and Config.Wholesale.manualLoad then
+                -- pilha -> porta-malas, caixa por caixa
+                local pilePos = vector3(m.pile.x, m.pile.y, m.pile.z)
                 if #(here - pilePos) < 40.0 then sleep = 0 end
                 if Delivery.carrying then
-                    marker(rear)
-                    if #(here - rear) < 1.8 then
-                        wanted = true
-                        prompt("E", L("prompt_put_truck"), ("%d/%d"):format(Delivery.loaded, m.crates))
-                        if pressed() then
-                            act(function()
-                                face(GetEntityCoords(truck))
-                                playOnce("putVehicle")
-                                dropCrate()
-                                TriggerServerEvent("alfa_advanced_store:mission:loadCrate")   -- o servidor conta e responde com "load"
-                            end)
+                    local vehicle = nearestVehicle(here)
+                    if vehicle and not IsPedInAnyVehicle(ped, false) then
+                        local rear = vehicleRear(vehicle)
+                        marker(rear)
+                        if #(here - rear) < 1.8 then
+                            wanted = true
+                            local capacity = capacityOf(vehicle)
+                            if capacity <= 0 then
+                                prompt("!", L("vehicle_not_allowed"), nil)
+                            elseif Delivery.inVehicle >= capacity then
+                                prompt("!", L("vehicle_full"), nil)
+                            else
+                                prompt("E", L("prompt_put_truck"), ("%d/%d"):format(Delivery.inVehicle, math.min(capacity, Delivery.inVehicle + remaining())))
+                                if pressed() then
+                                    act(function()
+                                        rearDoors(vehicle, true)
+                                        face(GetEntityCoords(vehicle))
+                                        playOnce("putVehicle")
+                                        dropCrate()
+                                        -- o servidor confere e responde com "load" ou "drive" (ou recusa e a caixa volta para a mão)
+                                        TriggerServerEvent("alfa_advanced_store:mission:loadCrate", VehToNet(vehicle), capacity)
+                                    end)
+                                end
+                            end
                         end
+                    elseif #(here - pilePos) < 6.0 then
+                        wanted = true
+                        prompt("!", L("prompt_no_vehicle"), nil)
                     end
-                elseif Delivery.loaded < m.crates then
+                elseif remaining() > 0 then
                     marker(pilePos)
                     if #(here - pilePos) < 1.8 then
                         wanted = true
-                        prompt("E", L("prompt_pile"), ("%d/%d"):format(Delivery.loaded, m.crates))
+                        prompt("E", L("prompt_pile"), ("%d/%d"):format(Delivery.delivered + Delivery.inVehicle, m.crates))
                         if pressed() then
                             act(function()
                                 face(pilePos)
@@ -356,11 +399,17 @@ CreateThread(function()
                     end
                 end
             elseif Delivery.step == "drive" then
-                -- doca: caminhão -> doca, caixa por caixa
+                local vehicle = currentVehicle()
+                -- veículo destruído com as caixas: perdeu
+                if vehicle and Delivery.inVehicle > 0 and IsEntityDead(vehicle) then
+                    TriggerServerEvent("alfa_advanced_store:mission:lost")
+                    Delivery.inVehicle = 0
+                end
+                -- doca: veículo -> doca, caixa por caixa
                 local dock = vector3(m.dock.x, m.dock.y, m.dock.z)
-                if #(here - dock) < 40.0 and truck and DoesEntityExist(truck) and not IsPedInAnyVehicle(ped, false) then
+                if #(here - dock) < 40.0 and vehicle and not IsPedInAnyVehicle(ped, false) then
                     sleep = 0
-                    local rear = truckRear(truck)
+                    local rear = vehicleRear(vehicle)
                     if Delivery.carrying then
                         marker(dock)
                         if #(here - dock) < 2.0 then
@@ -376,15 +425,15 @@ CreateThread(function()
                                 end)
                             end
                         end
-                    else
+                    elseif Delivery.inVehicle > 0 then
                         marker(rear)
                         if #(here - rear) < 1.8 then
                             wanted = true
                             prompt("E", L("prompt_take_truck"), ("%d/%d"):format(Delivery.delivered, m.crates))
                             if pressed() then
                                 act(function()
-                                    rearDoors(truck, true)
-                                    face(GetEntityCoords(truck))
+                                    rearDoors(vehicle, true)
+                                    face(GetEntityCoords(vehicle))
                                     playOnce("takeVehicle")
                                     attachCrate()
                                 end)
@@ -412,6 +461,6 @@ end)
 AddEventHandler("onResourceStop", function(resource)
     if resource == GetCurrentResourceName() and Delivery.mission then
         clearProps(Delivery.docked)
-        finish(false)
+        finish()
     end
 end)

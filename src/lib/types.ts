@@ -91,4 +91,4 @@ export type Brand = { name: string; logo?: { light?: string; dark?: string } }
 export type UiPayload = { locale?: Record<string, string>; currency?: string; brand?: Brand }
 
 export type Prompt = { key: string; text: string; sub?: string; key2?: string; text2?: string; danger?: boolean }
-export type Mission = { order: string; shopName: string; crates: number; delivered: number; loaded?: number; cancelKey?: string; pay: number; step: string; endsAt: number; now: number; receivedAt: number }
+export type Mission = { order: string; shopName: string; crates: number; delivered: number; loaded?: number; capacity?: number; trip?: number; cancelKey?: string; pay: number; step: string; endsAt: number; now: number; receivedAt: number }

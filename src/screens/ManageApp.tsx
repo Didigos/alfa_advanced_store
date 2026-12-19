@@ -290,7 +290,7 @@ function OrderModal({ data, onClose, onSaved }: { data: ManageData; onClose: () 
         )}
         {r.mission && (
           <button onClick={() => setMode("mission")} className={cx("text-left rounded-xl p-3 border cursor-pointer", mode === "mission" ? "border-2 border-primary bg-sel" : "border-line")}>
-            <div className="text-[0.8125rem] font-bold text-text">{t("Buscar com caminhão")}</div>
+            <div className="text-[0.8125rem] font-bold text-text">{t("Buscar no atacadista")}</div>
             <div className="text-[0.6875rem] text-muted">{t("Sem frete · quem entrega ganha {v} por caixa", { v: money(r.perCrate) })}</div>
           </button>
         )}
@@ -313,7 +313,7 @@ function DeliveryTab({ data, reload }: { data: ManageData; reload: () => void })
   }
   return (
     <div className="flex flex-col gap-4">
-      <Note icon={<Truck size={14} className="text-primary" />}>{t("Pegue o caminhão no atacadista (marcado no GPS), carregue e leve até a doca da loja. Descarregue caixa por caixa. Você ganha {v} por caixa entregue.", { v: money(data.shop.restock.perCrate) })}</Note>
+      <Note icon={<Truck size={14} className="text-primary" />}>{t("Vá ao atacadista (marcado no GPS) com o seu veículo, coloque as caixas no porta-malas e leve até a doca da loja. Se não couber tudo, volte para buscar o resto. Você ganha {v} por caixa entregue.", { v: money(data.shop.restock.perCrate) })}</Note>
       {orders.length === 0 && <Empty>{t("Nenhuma entrega esperando.")}</Empty>}
       <div className="grid grid-cols-2 gap-3">
         {orders.map((o) => (

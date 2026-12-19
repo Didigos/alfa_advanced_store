@@ -54,24 +54,26 @@ export function Hud() {
               <div className="size-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center"><Truck size={18} /></div>
               <div className="flex-1 min-w-0">
                 <div className="text-[0.8125rem] font-bold text-text truncate">{t("Entrega · {shop}", { shop: mission.shopName })}</div>
-                <div className="text-[0.6875rem] text-muted">{mission.step === "go" ? t("Vá até o atacadista") : mission.step === "loading" ? t("Coloque as caixas no caminhão") : t("Leve as caixas até a doca")}</div>
+                <div className="text-[0.6875rem] text-muted">{mission.step === "go" ? t("Vá até o atacadista") : mission.step === "loading" ? t("Coloque as caixas no veículo") : t("Leve as caixas até a doca")}{(mission.trip || 1) > 1 ? " · " + t("viagem {n}", { n: mission.trip || 1 }) : ""}</div>
               </div>
               <div className="font-num font-bold text-lg text-text">{mmss(mission.endsAt - (mission.now + (now - mission.receivedAt)))}</div>
             </div>
             {(() => {
-              const loading = mission.step === "go" || mission.step === "loading"
-              const done = loading ? mission.loaded || 0 : mission.delivered
+              const loaded = mission.loaded || 0
               return (
                 <>
-                  <Bar pct={(done / Math.max(1, mission.crates)) * 100} />
+                  <Bar pct={(mission.delivered / Math.max(1, mission.crates)) * 100} />
                   <div className="flex justify-between text-[0.6875rem] text-muted">
-                    <span>{loading ? t("{a} de {b} caixas no caminhão", { a: done, b: mission.crates }) : t("{a} de {b} caixas entregues", { a: done, b: mission.crates })}</span>
-                    <span>{t("Você ganha {v}", { v: money(mission.pay) })}</span>
+                    <span>{t("{a} de {b} caixas entregues", { a: mission.delivered, b: mission.crates })}</span>
+                    <span>{loaded > 0 ? t("{n} no veículo", { n: loaded }) : ""}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-[0.6875rem]">
+                    <span className="flex items-center gap-1.5 text-faint">{t("Aperte")}<Kbd>{mission.cancelKey || "F7"}</Kbd>{t("para cancelar")}</span>
+                    <span className="text-muted">{t("Você ganha {v}", { v: money(mission.pay) })}</span>
                   </div>
                 </>
               )
             })()}
-            <div className="flex items-center gap-1.5 text-[0.6875rem] text-faint">{t("Aperte")}<Kbd>{mission.cancelKey || "F7"}</Kbd>{t("para cancelar")}</div>
           </motion.div>
         )}
 

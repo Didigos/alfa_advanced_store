@@ -66,33 +66,57 @@ end
 -----------------------------------------------------------------------------------------------------------------------------------------
 Config.Wholesale = {
     label = "Atacadista",
-    coords = vector4(812.45, -2985.22, 6.02, 87.0),        -- onde o funcionário pega o caminhão
-    spawn = vector4(805.10, -2978.70, 6.02, 270.0),        -- onde o caminhão aparece
+    coords = vector4(812.45, -2985.22, 6.02, 87.0),        -- ponto do fornecedor no GPS (no carregamento rápido, pare o veículo aqui)
     blip = { sprite = 478, color = 5 },
     loadTime = 8,                                           -- só no carregamento rápido: segundos da barra
-    manualLoad = true,                                      -- true = pega as caixas da pilha e põe no caminhão uma a uma; false = barra rápida
+    manualLoad = true,                                      -- true = pega as caixas da pilha e põe no veículo uma a uma; false = barra rápida
     pile = vector4(815.20, -2981.60, 6.02, 87.0),           -- onde ficam as caixas empilhadas para pegar
 }
 
--- marker no chão dos pontos da entrega (fornecedor, pilha de caixas, traseira do caminhão, doca)
+-- marker no chão dos pontos da entrega (fornecedor, pilha de caixas, porta-malas do veículo, doca)
 Config.DeliveryMarker = { type = 1, size = 1.2, color = { 45, 127, 197, 140 } }
 Config.DeliveryCancelKey = "F7"     -- tecla padrão para desistir da entrega (cada jogador pode trocar em Configurações > Teclas > FiveM)
+
 
 -- animações da entrega (dicionário, animação, duração em ms). Troque à vontade.
 Config.DeliveryAnims = {
     pickupGround = { dict = "pickup_object", clip = "pickup_low", time = 1100 },        -- pegar a caixa da pilha
-    putVehicle   = { dict = "mp_common", clip = "givetake1_a", time = 1200 },          -- colocar a caixa no caminhão
-    takeVehicle  = { dict = "mp_common", clip = "givetake1_b", time = 1200 },          -- tirar a caixa do caminhão
+    putVehicle   = { dict = "mp_common", clip = "givetake1_a", time = 1200 },          -- colocar a caixa no veículo
+    takeVehicle  = { dict = "mp_common", clip = "givetake1_b", time = 1200 },          -- tirar a caixa do veículo
     putGround    = { dict = "pickup_object", clip = "putdown_low", time = 1100 },       -- colocar a caixa na doca
     carry        = { dict = "anim@heists@box_carry@", clip = "idle" },                 -- andando com a caixa
 }
 
--- caminhão pelo tamanho do pedido (caixas). O primeiro que comporta o pedido é usado.
-Config.Trucks = {
-    { model = "speedo", crates = 6 },
-    { model = "benson", crates = 14 },
-    { model = "mule", crates = 30 },
-    { model = "pounder", crates = 60 },
+-- veículos que levam as caixas (o funcionário usa o próprio veículo)
+--   models vazio = aceita qualquer carro, e quantas caixas cabem vem da classe abaixo (0 = não aceita)
+--   models preenchido = só esses modelos, com quantas caixas cabem em cada, ex.: { speedo = 20, burrito = 15, rumpo = 15 }
+-- Se o pedido não couber, o funcionário leva o que cabe e volta ao fornecedor para buscar o resto.
+Config.DeliveryVehicles = {
+    models = {},
+    classes = {
+        [0] = 4,    -- compactos
+        [1] = 6,    -- sedãs
+        [2] = 10,   -- SUVs
+        [3] = 4,    -- cupês
+        [4] = 4,    -- muscle
+        [5] = 3,    -- esportivos clássicos
+        [6] = 3,    -- esportivos
+        [7] = 2,    -- super
+        [8] = 0,    -- motos
+        [9] = 8,    -- off-road
+        [10] = 30,  -- industriais
+        [11] = 12,  -- utilitários
+        [12] = 20,  -- vans
+        [13] = 0,   -- bicicletas
+        [14] = 0,   -- barcos
+        [15] = 0,   -- helicópteros
+        [16] = 0,   -- aviões
+        [17] = 10,  -- serviço
+        [18] = 6,   -- emergência
+        [19] = 10,  -- militares
+        [20] = 30,  -- comerciais (caminhões)
+        [21] = 0,   -- trens
+    },
 }
 Config.CrateProp = "prop_cs_cardbox_01"
 Config.ItemsPerCrate = 20          -- unidades de produto por caixa (padrão de cada loja; o admin muda por loja)
