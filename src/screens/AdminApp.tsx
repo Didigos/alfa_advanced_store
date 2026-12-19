@@ -203,51 +203,81 @@ function GeneralTab({ shop, patch }: { shop: AdminShop; patch: (p: Partial<Admin
   )
 }
 
-const POINTS: { id: keyof Pick<Location, "npc" | "counter" | "register" | "safe" | "dock">; label: string; hint: string }[] = [
+type SinglePoint = "npc" | "safe" | "dock"
+const POINTS: { id: SinglePoint; label: string; hint: string }[] = [
   { id: "npc", label: "Atendente (NPC)", hint: "Onde o cliente abre a loja" },
-  { id: "counter", label: "Balcão do caixa", hint: "Onde o funcionário abre o PDV" },
-  { id: "register", label: "Registradora", hint: "Roubo do caixa" },
   { id: "safe", label: "Cofre", hint: "Roubo do cofre" },
   { id: "dock", label: "Doca de entrega", hint: "Onde o caminhão descarrega" },
 ]
 
+const coords = (p?: Point) => (p ? `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}` : t("não marcado"))
+
+function PointBox({ title, hint, value, onMark, onClear }: { title: string; hint: string; value?: Point; onMark: () => void; onClear?: () => void }) {
+  return (
+    <div className="rounded-xl border border-line p-2.5 flex flex-col gap-1.5">
+      <div className="text-xs font-semibold text-text">{title}</div>
+      <div className="text-[0.6875rem] text-faint leading-tight">{hint}</div>
+      <div className="font-mono text-[0.625rem] text-muted h-4">{coords(value)}</div>
+      <div className="flex gap-1">
+        <Button small full onClick={onMark}>{value ? t("Remarcar") : t("Marcar no jogo")}</Button>
+        {value && onClear && <Button small kind="ghost" onClick={onClear}><X size={12} /></Button>}
+      </div>
+    </div>
+  )
+}
+
 function PlacesTab({ shop, patch }: { shop: AdminShop; patch: (p: Partial<AdminShop>) => void }) {
   const setLoc = (index: number, value: Partial<Location>) => patch({ locations: shop.locations.map((l, i) => (i === index ? { ...l, ...value } : l)) })
-  const mark = async (index: number, point: (typeof POINTS)[number]) => {
-    const r = await nui<{ success: boolean; pos?: Point }>("mark", { label: t(point.label) })
-    if (r?.success && r.pos) setLoc(index, { [point.id]: r.pos })
+  const mark = async (label: string) => {
+    const r = await nui<{ success: boolean; pos?: Point }>("mark", { label })
+    return r?.success && r.pos ? r.pos : null
   }
-  const add = () => patch({ locations: [...shop.locations, { id: Math.max(0, ...shop.locations.map((l) => l.id)) + 1, label: t("Local {n}", { n: shop.locations.length + 1 }) }] })
+  const markPoint = async (index: number, point: (typeof POINTS)[number]) => {
+    const pos = await mark(t(point.label))
+    if (pos) setLoc(index, { [point.id]: pos })
+  }
+  const markRegister = async (index: number, n: number) => {
+    const pos = await mark(t("Registradora {n}", { n: n + 1 }))
+    if (!pos) return
+    const list = [...(shop.locations[index].registers || [])]
+    list[n] = pos
+    setLoc(index, { registers: list })
+  }
+  const removeRegister = (index: number, n: number) => setLoc(index, { registers: (shop.locations[index].registers || []).filter((_, i) => i !== n) })
+  const add = () => patch({ locations: [...shop.locations, { id: Math.max(0, ...shop.locations.map((l) => l.id)) + 1, label: t("Local {n}", { n: shop.locations.length + 1 }), registers: [] }] })
   return (
     <div className="flex flex-col gap-3">
-      <Note icon={<Crosshair size={14} className="text-primary" />}>{t("“Marcar no jogo”: o painel some, você anda até o lugar e aperta E. Backspace cancela. Cada local precisa pelo menos do atendente ou do balcão.")}</Note>
-      {shop.locations.map((loc, index) => (
-        <Card key={loc.id} className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <MapPin size={15} className="text-primary" />
-            <Input value={loc.label} onChange={(e) => setLoc(index, { label: e.target.value })} className="w-64" />
-            <Input value={loc.npcModel || ""} onChange={(e) => setLoc(index, { npcModel: e.target.value })} placeholder={t("Modelo do NPC (opcional)")} className="w-64" />
-            <div className="flex-1" />
-            <Button small kind="danger" icon={<X size={12} />} onClick={() => patch({ locations: shop.locations.filter((_, i) => i !== index) })}>{t("Tirar local")}</Button>
-          </div>
-          <div className="grid grid-cols-5 gap-2">
-            {POINTS.map((p) => {
-              const value = loc[p.id]
-              return (
-                <div key={p.id} className="rounded-xl border border-line p-2.5 flex flex-col gap-1.5">
-                  <div className="text-xs font-semibold text-text">{t(p.label)}</div>
-                  <div className="text-[0.6875rem] text-faint leading-tight">{t(p.hint)}</div>
-                  <div className="font-mono text-[0.625rem] text-muted h-4">{value ? `${value.x.toFixed(1)}, ${value.y.toFixed(1)}, ${value.z.toFixed(1)}` : t("não marcado")}</div>
-                  <div className="flex gap-1">
-                    <Button small full onClick={() => mark(index, p)}>{value ? t("Remarcar") : t("Marcar no jogo")}</Button>
-                    {value && <Button small kind="ghost" onClick={() => setLoc(index, { [p.id]: undefined })}><X size={12} /></Button>}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </Card>
-      ))}
+      <Note icon={<Crosshair size={14} className="text-primary" />}>{t("“Marcar no jogo”: o painel some, você anda até o lugar e aperta E. Backspace cancela. Cada local precisa do atendente ou de pelo menos uma registradora.")}</Note>
+      {shop.locations.map((loc, index) => {
+        const registers = loc.registers || []
+        return (
+          <Card key={loc.id} className="flex flex-col gap-3">
+            <div className="flex items-center gap-3">
+              <MapPin size={15} className="text-primary" />
+              <Input value={loc.label} onChange={(e) => setLoc(index, { label: e.target.value })} className="w-64" />
+              <Input value={loc.npcModel || ""} onChange={(e) => setLoc(index, { npcModel: e.target.value })} placeholder={t("Modelo do NPC (opcional)")} className="w-64" />
+              <div className="flex-1" />
+              <Button small kind="danger" icon={<X size={12} />} onClick={() => patch({ locations: shop.locations.filter((_, i) => i !== index) })}>{t("Tirar local")}</Button>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {POINTS.map((p) => (
+                <PointBox key={p.id} title={t(p.label)} hint={t(p.hint)} value={loc[p.id]} onMark={() => markPoint(index, p)} onClear={() => setLoc(index, { [p.id]: undefined })} />
+              ))}
+            </div>
+            <Label right={<Button small icon={<Plus size={12} />} disabled={registers.length >= 10} onClick={() => markRegister(index, registers.length)}>{t("Adicionar registradora")}</Button>}>
+              {t("Registradoras · {n}", { n: registers.length })}
+            </Label>
+            <div className="text-[0.6875rem] text-faint -mt-1.5">{t("Em cada registradora o cliente compra, o funcionário abre o caixa (com fila própria) e dá para roubar, cada uma com o seu tempo de espera.")}</div>
+            {registers.length === 0 ? <div className="text-xs text-faint">{t("Nenhuma registradora. Sem ela não tem caixa (PDV) nem roubo de caixa neste local.")}</div> : (
+              <div className="grid grid-cols-5 gap-2">
+                {registers.map((r, n) => (
+                  <PointBox key={n} title={t("Registradora {n}", { n: n + 1 })} hint={t("Compra, caixa e roubo")} value={r} onMark={() => markRegister(index, n)} onClear={() => removeRegister(index, n)} />
+                ))}
+              </div>
+            )}
+          </Card>
+        )
+      })}
       <div><Button icon={<Plus size={14} />} onClick={add} disabled={shop.locations.length >= 10}>{t("Adicionar local")}</Button></div>
     </div>
   )
@@ -362,6 +392,7 @@ function OwnerTab({ shop, patch, ask, onChanged }: { shop: AdminShop; patch: (p:
           <Field label={t("Preço mínimo (% abaixo do base)")}><Input type="number" value={p.priceMin} onChange={(e) => set({ priceMin: n(e.target.value) })} /></Field>
           <Field label={t("Preço máximo (% acima do base)")}><Input type="number" value={p.priceMax} onChange={(e) => set({ priceMax: n(e.target.value) })} /></Field>
           <Field label={t("Comissão máxima (%)")}><Input type="number" value={p.commissionMax} onChange={(e) => set({ commissionMax: n(e.target.value) })} /></Field>
+          <Field label={t("Comissão da equipe: raio (m)")} hint={t("Só quem está até essa distância da loja ganha. 0 = qualquer lugar.")}><Input type="number" value={p.teamRadius ?? 0} onChange={(e) => set({ teamRadius: n(e.target.value) })} /></Field>
           <Field label={t("Devolução paga (%)")}><Input type="number" value={p.refund} onChange={(e) => set({ refund: n(e.target.value) })} /></Field>
           <Field label={t("Perde após N dias sem estoque")}><Input type="number" value={p.lostAfterDays} onChange={(e) => set({ lostAfterDays: n(e.target.value) })} /></Field>
           <Field label={t("Perde após N dias sem a equipe abrir o tablet")}><Input type="number" value={p.inactiveDays} onChange={(e) => set({ inactiveDays: n(e.target.value) })} /></Field>

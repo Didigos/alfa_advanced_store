@@ -60,8 +60,8 @@ export function PosScreen({ view: initial }: { view: PosView }) {
         <header className="h-16 shrink-0 flex items-center gap-4 px-6 border-b border-divider">
           <div className="size-10 rounded-xl bg-nav flex items-center justify-center text-nav-text"><Receipt size={20} /></div>
           <div className="flex-1 min-w-0">
-            <div className="font-title font-extrabold text-lg text-text truncate">{t("Caixa · {shop}", { shop: view.shopName })}</div>
-            <div className="text-xs text-muted truncate">{t("{name} ({role}) · desconto até {d}%", { name: view.name, role: view.role, d: view.maxDiscount })}{!view.city && view.commission > 0 ? " · " + t("comissão {c}%", { c: view.commission }) : ""}</div>
+            <div className="font-title font-extrabold text-lg text-text truncate">{view.register ? t("Caixa {n} · {shop}", { n: view.register, shop: view.shopName }) : t("Caixa · {shop}", { shop: view.shopName })}</div>
+            <div className="text-xs text-muted truncate">{t("{name} ({role}) · desconto até {d}%", { name: view.name, role: view.role, d: view.maxDiscount })}{!view.city && view.commissionMode === "team" ? " · " + t("comissão dividida com a equipe online") : !view.city && view.commission > 0 ? " · " + t("comissão {c}%", { c: view.commission }) : ""}</div>
           </div>
           <ThemeButton />
           <EscHint />

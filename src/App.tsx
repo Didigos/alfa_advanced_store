@@ -43,7 +43,7 @@ export default function App() {
     bootstrapMock(open, () => {
       const now = Date.now()
       set({ prompt: { key: "E", text: "Abrir loja", sub: "Conveniência 24h", key2: "G", text2: "Abrir caixa" },
-        mission: { order: "PD4410", shopName: "Conveniência 24h", crates: 8, delivered: 3, pay: 120, step: "drive", endsAt: now + 1260000, now, receivedAt: now },
+        mission: { order: "PD4410", shopName: "Conveniência 24h", crates: 8, delivered: 3, loaded: 8, cancelKey: "F7", pay: 120, step: "drive", endsAt: now + 1260000, now, receivedAt: now },
         robbery: { kind: "register", time: 20, started: now } })
     })
   }, [open, set])

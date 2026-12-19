@@ -16,7 +16,7 @@ local function dockOf(shop)
         if loc.dock then return loc.dock end
     end
     local first = shop.locations[1]
-    return first and (first.counter or first.npc) or nil
+    return first and S.anchor(first) or nil
 end
 
 local function findOrder(shop, orderId)
@@ -66,14 +66,37 @@ function Delivery.start(source, id, data)
     return S.ok()
 end
 
+local function nearWholesale(source)
+    local me = S.coordsOf(source)
+    local w = Config.Wholesale.coords
+    return not me or S.dist(me, { x = w.x, y = w.y, z = w.z }) <= 60.0
+end
+
+-- carregamento rápido (Config.Wholesale.manualLoad = false): uma barra só
 RegisterNetEvent("alfa_advanced_store:mission:loaded", function()
     local source = source
     local mission = S.Missions[source]
-    if not mission or mission.loaded then return end
-    local me = S.coordsOf(source)
-    local w = Config.Wholesale.coords
-    if me and S.dist(me, { x = w.x, y = w.y, z = w.z }) > 40.0 then return end
+    if not mission or mission.loaded or Config.Wholesale.manualLoad then return end
+    if not nearWholesale(source) then return end
     if S.now() - mission.startedAt < (Config.Wholesale.loadTime or 8) - 2 then return end
+    mission.loaded = true
+    TriggerClientEvent("alfa_advanced_store:missionStep", source, { step = "drive" })
+end)
+
+-- carregamento manual: cada caixa posta no caminhão
+RegisterNetEvent("alfa_advanced_store:mission:loadCrate", function()
+    local source = source
+    local mission = S.Missions[source]
+    if not mission or mission.loaded or not Config.Wholesale.manualLoad then return end
+    if not nearWholesale(source) then return end
+    local now = GetGameTimer()
+    if mission.lastLoad and now - mission.lastLoad < 1500 then return end   -- uma caixa por vez
+    mission.lastLoad = now
+    mission.loadedCrates = (mission.loadedCrates or 0) + 1
+    if mission.loadedCrates < mission.crates then
+        TriggerClientEvent("alfa_advanced_store:missionStep", source, { step = "load", loaded = mission.loadedCrates })
+        return
+    end
     mission.loaded = true
     TriggerClientEvent("alfa_advanced_store:missionStep", source, { step = "drive" })
 end)

@@ -30,9 +30,9 @@ Quem tem a ace `alfa_advanced_store.admin` (`add_ace group.admin alfa_advanced_s
 | --- | --- | --- |
 | `/lojasadmin` | staff | painel da staff (tablet) |
 | `/minhaloja` | dono e funcionários | tablet da loja de qualquer lugar |
-| `/cancelarentrega` (F6) | entregador | desiste da missão de entrega |
+| F7 (ou `/cancelarentrega`) | entregador | desiste da missão de entrega (a tecla muda em `Config.DeliveryCancelKey` e cada jogador pode trocar em Configurações › Teclas › FiveM) |
 
-No mundo: **E** no atendente abre a loja. No balcão, quem pode vender vê **E** = abrir o caixa e **G** = comprar. Armado perto da registradora ou do cofre aparece a opção de roubar.
+No mundo: **E** no atendente abre a loja. Cada loja pode ter várias **registradoras**: nelas o cliente compra (**E**), quem pode vender vê **E** = abrir o caixa e **G** = comprar, e cada registradora tem a sua fila. Armado perto de uma registradora ou do cofre aparece a opção de roubar; cada registradora tem o seu tempo de espera entre roubos.
 
 ## O que o jogador vê
 
@@ -41,8 +41,8 @@ No mundo: **E** no atendente abre a loja. No balcão, quem pode vender vê **E**
 - **Tablet da loja** (`/minhaloja` ou "Gerenciar" dentro da loja), conforme o cargo:
   - Visão geral: vendas de hoje, 7 dias, lucro estimado, cofre, gráfico, mais vendidos, acabando.
   - Estoque e pedidos: estoque, preço dentro da faixa que a cidade deixa, promoção por horas, pedido ao atacadista (automático com frete ou com caminhão).
-  - Entregas: pedidos esperando entregador; quem pega leva o caminhão do atacadista até a doca e descarrega caixa por caixa (ganha por caixa, pago pelo cofre).
-  - Equipe: contratar por passaporte, cargo, comissão, demitir, e a tabela do que cada cargo pode fazer (só o Dono muda).
+  - Entregas: pedidos esperando entregador. No atacadista (marker no chão) o entregador pega o caminhão, leva as caixas da pilha até a traseira, uma a uma, dirige até a doca da loja, tira cada caixa do caminhão e coloca na doca, tudo com animação. Ganha por caixa, pago pelo cofre. Com `Config.Wholesale.manualLoad = false` o carregamento vira uma barra rápida.
+  - Equipe: comissão da loja, contratar por passaporte, cargo, comissão de cada um, demitir, e a tabela do que cada cargo pode fazer (só o Dono muda).
   - Financeiro: cofre (sacar/depositar), vendas, movimentos e **Devolver loja** para a cidade.
 
 ### Cargos padrão
@@ -63,7 +63,10 @@ Quando uma organização compra, os líderes viram **Donos** e o 2º nível vira
 ### Dinheiro
 
 - Loja da cidade: o dinheiro das vendas some (sumidouro da economia).
-- Loja de jogador: venda → cofre da loja, menos imposto (`purchasable.tax`, vai para `Config.PayTax`) e comissão do funcionário do caixa (até `commissionMax`).
+- Loja de jogador: venda → cofre da loja, menos imposto (`purchasable.tax`, vai para `Config.PayTax`) e comissão.
+- Comissão (o Dono escolhe no tablet, aba Equipe):
+  - **Só quem está no caixa:** quem cobra a venda ganha a comissão dele (definida em cada funcionário, até `commissionMax`).
+  - **Equipe online:** cada venda (no caixa ou no autoatendimento) separa uma % (até `commissionMax`) e divide igual entre os funcionários online. A staff define o raio em "Venda e dono" (`teamRadius`, padrão 150 m; 0 = qualquer lugar).
 - O dono perde a loja depois de N dias sem estoque ou sem a equipe abrir o tablet (`lostAfterDays` / `inactiveDays`). Ela volta para a cidade.
 
 ## Painel da staff
@@ -71,7 +74,7 @@ Quando uma organização compra, os líderes viram **Donos** e o 2º nível vira
 | Aba | O quê |
 | --- | --- |
 | Lojas | lista com dono, recursos ligados e faturamento de 7 dias; **Nova loja** a partir de um modelo |
-| Editar loja | **Geral** (nome, horário, pagamentos, grupos que podem comprar, blip) · **Locais** (até 10 por loja: atendente, balcão, registradora, cofre, doca, marcados no jogo com E) · **Produtos** (departamentos, item, preço base, custo, estoque máx., preço de recompra, grupos) · **Venda e dono** (à venda, preço, imposto, faixa de preço, comissão, regras de perda, trocar dono) · **Caixa e reposição** · **Roubo** |
+| Editar loja | **Geral** (nome, horário, pagamentos, grupos que podem comprar, blip) · **Locais** (até 10 por loja: atendente, cofre, doca e até 10 registradoras, marcados no jogo com E) · **Produtos** (departamentos, item, preço base, custo, estoque máx., preço de recompra, grupos) · **Venda e dono** (à venda, preço, imposto, faixa de preço, comissão, regras de perda, trocar dono) · **Caixa e reposição** · **Roubo** |
 | Registros | vendas, pedidos, equipe, preços, cofre, dono, roubos e ações da staff, com filtro |
 | Configurações | lojas por jogador e por org, blips no mapa, dias de registro |
 

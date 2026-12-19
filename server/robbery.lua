@@ -3,24 +3,32 @@
 -----------------------------------------------------------------------------------------------------------------------------------------
 Robbery = {}
 
-local function point(shop, locationId, kind)
+-- cofre do local ou registradora número n (cada registradora tem o seu tempo de espera)
+local function point(shop, locationId, kind, register)
     for _, loc in ipairs(shop.locations) do
-        if loc.id == locationId then return loc[kind], loc end
+        if loc.id == locationId then
+            if kind == "safe" then return loc.safe, loc end
+            return S.register(loc, register), loc
+        end
     end
 end
 
-local function cooldownKey(shopId, locationId, kind) return ("%s:%s:%s"):format(shopId, locationId, kind) end
+local function cooldownKey(shopId, locationId, kind, register)
+    if kind == "safe" then return ("%s:%s:safe"):format(shopId, locationId) end
+    return ("%s:%s:register%s"):format(shopId, locationId, register or 1)
+end
 
 function Robbery.start(source, id, data)
     local shop = S.Shops[tonumber(data.shopId) or -1]
     local kind = data.kind == "safe" and "safe" or "register"
     if not shop or not shop.active or not shop.robbery.enabled then return S.fail(L("cant_rob")) end
-    local spot = point(shop, tonumber(data.location), kind)
+    local register = kind == "register" and (tonumber(data.register) or 1) or nil
+    local spot = point(shop, tonumber(data.location), kind, register)
     if not spot then return S.fail(L("cant_rob")) end
     local me = S.coordsOf(source)
     if me and S.dist(me, spot) > 4.0 then return S.fail(L("too_far")) end
     if S.Robbing[source] then return S.fail(L("already_robbing")) end
-    local key = cooldownKey(shop.id, data.location, kind)
+    local key = cooldownKey(shop.id, tonumber(data.location), kind, register)
     local free = S.Cooldowns[key] or GetResourceKvpInt("cd:" .. key)
     if free > S.now() then return S.fail(L("rob_cooldown", math.ceil((free - S.now()) / 60))) end
     local police = Bridge.policeSources()
@@ -33,12 +41,12 @@ function Robbery.start(source, id, data)
     local until_ = S.now() + shop.robbery.cooldown * 60
     S.Cooldowns[key] = until_
     SetResourceKvpInt("cd:" .. key, until_)
-    S.Robbing[source] = { shop = shop.id, location = tonumber(data.location), kind = kind, spot = spot, endsAt = S.now() + time, id = id }
+    S.Robbing[source] = { shop = shop.id, location = tonumber(data.location), kind = kind, register = register, spot = spot, endsAt = S.now() + time, id = id }
     if shop.robbery.alert then
         pcall(Config.PoliceAlert, vector3(spot.x, spot.y, spot.z), { id = shop.id, name = shop.name }, kind, police)
     end
     S.log(shop.id, "robbery", id, S.playerName(id), L("log_rob_start", kind == "safe" and L("safe") or L("register")))
-    TriggerEvent("alfa_advanced_store:robbery", { shop = shop.id, source = source, id = id, kind = kind, stage = "start", coords = spot })
+    TriggerEvent("alfa_advanced_store:robbery", { shop = shop.id, source = source, id = id, kind = kind, register = register, stage = "start", coords = spot })
     return S.ok({ time = time, kind = kind })
 end
 

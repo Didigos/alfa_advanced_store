@@ -28,6 +28,7 @@ local Public = {
     ["manage:updateEmployee"] = Manage.updateEmployee,
     ["manage:fire"] = Manage.fire,
     ["manage:saveRoles"] = Manage.saveRoles,
+    ["manage:setCommission"] = Manage.setCommission,
     ["manage:vault"] = Manage.vault,
     ["manage:giveBack"] = Manage.giveBack,
     ["manage:finance"] = Manage.finance,

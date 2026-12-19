@@ -354,9 +354,10 @@ function StaffTab({ data, reload }: { data: ManageData; reload: () => void }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <div className="flex-1 text-xs text-muted">{data.shop.ownerKind === "org" ? t("A loja é de uma organização: os líderes dela já entram como Donos e o 2º nível como Gerente.") : t("Funcionários ganham a comissão nas vendas que fazem no caixa (até {n}%).", { n: data.shop.commissionMax })}</div>
+        <div className="flex-1 text-xs text-muted">{data.shop.ownerKind === "org" ? t("A loja é de uma organização: os líderes dela já entram como Donos e o 2º nível como Gerente.") : t("Contrate pelo passaporte. A comissão de cada um vale no modo “Só quem está no caixa”.")}</div>
         <Button kind="primary" icon={<UserPlus size={14} />} onClick={() => setHiring(true)}>{t("Contratar")}</Button>
       </div>
+      <CommissionCard data={data} reload={reload} />
       <Card pad="p-0">
         {data.employees.length === 0 && <Empty>{t("Ninguém contratado ainda.")}</Empty>}
         {data.employees.map((e) => (
@@ -376,6 +377,43 @@ function StaffTab({ data, reload }: { data: ManageData; reload: () => void }) {
         {(hiring || edit) && <EmployeeModal data={data} employee={edit} onClose={() => { setHiring(false); setEdit(null) }} onSaved={() => { setHiring(false); setEdit(null); reload() }} />}
       </AnimatePresence>
     </div>
+  )
+}
+
+function CommissionCard({ data, reload }: { data: ManageData; reload: () => void }) {
+  const owner = data.me.role === "owner"
+  const current = data.shop.commission
+  const [mode, setMode] = useState(current.mode)
+  const [percent, setPercent] = useState(current.percent)
+  const dirty = mode !== current.mode || percent !== current.percent
+  const max = data.shop.commissionMax
+  const save = async () => {
+    if (feedback(await call("manage:setCommission", { shopId: data.shop.id, mode, percent }), t("Comissão salva."))) reload()
+  }
+  const option = (id: "cashier" | "team", title: string, text: string) => (
+    <button disabled={!owner} onClick={() => setMode(id)} className={cx("flex-1 text-left rounded-xl p-3 border", owner && "cursor-pointer", mode === id ? "border-2 border-primary bg-sel" : "border-line")}>
+      <div className="text-[0.8125rem] font-bold text-text">{title}</div>
+      <div className="text-[0.6875rem] text-muted mt-0.5">{text}</div>
+    </button>
+  )
+  return (
+    <Card className="flex flex-col gap-3">
+      <Label right={owner ? (dirty ? <Button small kind="primary" onClick={save}>{t("Salvar comissão")}</Button> : null) : <span className="text-[0.6875rem] text-faint">{t("Só o Dono muda")}</span>}>{t("Comissão")}</Label>
+      <div className="flex gap-2">
+        {option("cashier", t("Só quem está no caixa"), t("Quem cobra a venda ganha a comissão dele (definida em cada funcionário)."))}
+        {option("team", t("Equipe online"), data.shop.commission.radius > 0
+          ? t("Cada venda separa uma % e divide igual entre os funcionários online a até {r} m da loja.", { r: data.shop.commission.radius })
+          : t("Cada venda separa uma % e divide igual entre todos os funcionários online."))}
+      </div>
+      {mode === "team" && (
+        <div className="flex items-end gap-4">
+          <Field label={t("% de cada venda para a equipe")} hint={t("Máximo permitido pela cidade: {n}%", { n: max })}>
+            <Input type="number" min={0} max={max} disabled={!owner} value={percent} onChange={(e) => setPercent(Math.max(0, Math.min(max, Number(e.target.value) || 0)))} className="w-32" />
+          </Field>
+          <div className="text-xs text-muted pb-2.5">{t("Agora: {n} funcionário(s) recebendo", { n: data.shop.commission.online })}</div>
+        </div>
+      )}
+    </Card>
   )
 }
 
@@ -401,7 +439,7 @@ function EmployeeModal({ data, employee, onClose, onSaved }: { data: ManageData;
           ))}
         </div>
       </Field>
-      <Field label={t("Comissão por venda no caixa (%)")} hint={t("Máximo permitido pela cidade: {n}%", { n: data.shop.commissionMax })}>
+      <Field label={t("Comissão por venda no caixa (%)")} hint={data.shop.commission.mode === "team" ? t("Não vale agora: a loja está no modo “Equipe online”.") : t("Máximo permitido pela cidade: {n}%", { n: data.shop.commissionMax })}>
         <Input type="number" min={0} max={data.shop.commissionMax} value={commission} onChange={(e) => setCommission(Math.max(0, Math.min(data.shop.commissionMax, Number(e.target.value) || 0)))} />
       </Field>
       <div className="flex justify-end gap-2"><Button onClick={onClose}>{t("Cancelar")}</Button><Button kind="primary" disabled={!employee && !id.trim()} onClick={save}>{employee ? t("Salvar") : t("Contratar")}</Button></div>

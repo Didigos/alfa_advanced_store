@@ -23,7 +23,7 @@ RegisterNetEvent("alfa_advanced_store:world", function(list)
     for _, shop in ipairs(World.shops) do
         if shop.blip then
             for _, loc in ipairs(shop.locations or {}) do
-                local p = loc.npc or loc.counter
+                local p = loc.npc or (loc.registers and loc.registers[1])
                 if p then
                     local blip = AddBlipForCoord(p.x, p.y, p.z)
                     SetBlipSprite(blip, shop.blip.sprite or 52)
@@ -105,7 +105,7 @@ CreateThread(function()
 
         for _, shop in ipairs(World.shops) do
             for _, loc in ipairs(shop.locations or {}) do
-                local anchor = loc.npc or loc.counter
+                local anchor = loc.npc or (loc.registers and loc.registers[1])
                 if anchor then
                     local d = #(here - vec(anchor))
                     local key = shop.id .. ":" .. loc.id
@@ -113,22 +113,28 @@ CreateThread(function()
                         sleep = math.min(sleep, 250)
                         if loc.npc and not World.peds[key] then spawnPed(key, loc.npcModel or shop.npcModel, loc.npc) end
                         if not busy then
-                            local shopPoint = loc.npc or loc.counter
-                            local ds = #(here - vec(shopPoint))
-                            if ds < bestDist then best, bestDist = { kind = "shop", shop = shop, loc = loc }, ds end
-                            if loc.counter and shop.pos then
-                                local dc = #(here - vec(loc.counter))
-                                if dc < Config.InteractDistance and canSell(shop.id) and dc < bestDist + 0.5 then
-                                    best, bestDist = { kind = "pos", shop = shop, loc = loc, also = best }, dc
+                            -- atendente: abre a loja
+                            if loc.npc then
+                                local ds = #(here - vec(loc.npc))
+                                if ds < bestDist then best, bestDist = { kind = "shop", shop = shop, loc = loc }, ds end
+                            end
+                            -- registradoras: comprar ali; quem trabalha na loja também abre o caixa
+                            for index, point in ipairs(loc.registers or {}) do
+                                local dr = #(here - vec(point))
+                                if dr < bestDist then
+                                    local seller = shop.pos and canSell(shop.id)
+                                    best, bestDist = { kind = seller and "pos" or "shop", shop = shop, loc = loc, register = index }, dr
                                 end
                             end
+                            -- armado: roubar a registradora ou o cofre
                             if shop.robbery and IsPedArmed(me, 4) then
-                                for _, kind in ipairs({ "register", "safe" }) do
-                                    local spot = loc[kind]
-                                    if spot then
-                                        local dr = #(here - vec(spot))
-                                        if dr < 1.5 and dr < bestDist then best, bestDist = { kind = kind, shop = shop, loc = loc }, dr end
-                                    end
+                                for index, point in ipairs(loc.registers or {}) do
+                                    local dr = #(here - vec(point))
+                                    if dr < 1.5 and dr <= bestDist + 0.5 then best, bestDist = { kind = "register", shop = shop, loc = loc, register = index }, dr end
+                                end
+                                if loc.safe then
+                                    local dr = #(here - vec(loc.safe))
+                                    if dr < 1.5 and dr < bestDist then best, bestDist = { kind = "safe", shop = shop, loc = loc }, dr end
                                 end
                             end
                         end
@@ -144,14 +150,14 @@ CreateThread(function()
             sleep = 0
             if best.kind == "shop" then
                 setPrompt({ key = "E", text = L("prompt_shop"), sub = best.shop.name })
-                if IsControlJustPressed(0, Config.InteractKey) then ShopClient.open(best.shop.id, best.loc.id) end
+                if IsControlJustPressed(0, Config.InteractKey) then ShopClient.open(best.shop.id, best.loc.id, best.register) end
             elseif best.kind == "pos" then
                 setPrompt({ key = "E", text = L("prompt_pos"), sub = best.shop.name, key2 = "G", text2 = L("prompt_shop") })
-                if IsControlJustPressed(0, Config.InteractKey) then ShopClient.openPos(best.shop.id, best.loc.id) end
-                if IsControlJustPressed(0, 47) then ShopClient.open(best.shop.id, best.loc.id) end
+                if IsControlJustPressed(0, Config.InteractKey) then ShopClient.openPos(best.shop.id, best.loc.id, best.register) end
+                if IsControlJustPressed(0, 47) then ShopClient.open(best.shop.id, best.loc.id, best.register) end
             else
                 setPrompt({ key = "E", text = L(best.kind == "safe" and "prompt_safe" or "prompt_register"), sub = best.shop.name, danger = true })
-                if IsControlJustPressed(0, Config.InteractKey) then Robbery.start(best.shop, best.loc, best.kind) end
+                if IsControlJustPressed(0, Config.InteractKey) then Robbery.start(best.shop, best.loc, best.kind, best.register) end
             end
         elseif not Delivery.prompting then
             setPrompt(nil)

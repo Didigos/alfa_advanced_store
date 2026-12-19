@@ -69,7 +69,7 @@ export function ShopScreen({ view: initial }: { view: ShopView }) {
     if (!lines.length) return
     setBusy(true)
     const r = await call<{ queued?: boolean; position?: number; tx?: string; total?: number; balance?: ShopView["balance"] }>("shop:checkout", {
-      shopId: view.id, location: view.location, method, mode, lines: lines.map((l) => ({ item: l.product.item, amount: l.amount })),
+      shopId: view.id, location: view.location, register: view.register, method, mode, lines: lines.map((l) => ({ item: l.product.item, amount: l.amount })),
     })
     setBusy(false)
     if (!feedback(r)) return
