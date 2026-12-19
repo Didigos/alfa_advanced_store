@@ -7,9 +7,9 @@ local function fail(result)
     Store.alert("error", type(result) == "table" and result.message or L("no_response"))
 end
 
-function ShopClient.open(shopId, locationId)
+function ShopClient.open(shopId, locationId, register)
     if Store.open then return end
-    local result = Store.call("shop:open", { shopId = shopId, location = locationId })
+    local result = Store.call("shop:open", { shopId = shopId, location = locationId, register = register })
     if type(result) ~= "table" or not result.success then return fail(result) end
     Store.show("shop", result.shop)
 end
@@ -37,9 +37,9 @@ end)
 -----------------------------------------------------------------------------------------------------------------------------------------
 -- CAIXA (PDV)
 -----------------------------------------------------------------------------------------------------------------------------------------
-function ShopClient.openPos(shopId, locationId)
+function ShopClient.openPos(shopId, locationId, register)
     if Store.open then return end
-    local result = Store.call("pos:open", { shopId = shopId, location = locationId })
+    local result = Store.call("pos:open", { shopId = shopId, location = locationId, register = register })
     if type(result) ~= "table" or not result.success then return fail(result) end
     Store.show("pos", result.pos)
 end

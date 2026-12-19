@@ -14,22 +14,39 @@ end
 local function nearLocation(source, loc)
     local me = S.coordsOf(source)
     if not me then return true end
-    return S.dist(me, loc.counter or loc.npc) <= NEAR or (loc.npc and S.dist(me, loc.npc) <= NEAR)
+    if loc.npc and S.dist(me, loc.npc) <= NEAR then return true end
+    for _, point in ipairs(loc.registers or {}) do
+        if S.dist(me, point) <= NEAR then return true end
+    end
+    return false
 end
 
--- funcionário no caixa deste local
-function Shop.cashierAt(shopId, locationId)
+-- funcionário no caixa desta registradora
+function Shop.cashierAt(shopId, locationId, register)
     for source, duty in pairs(S.Duty) do
-        if duty.shop == shopId and duty.location == locationId then return source, duty end
+        if duty.shop == shopId and duty.location == locationId and duty.register == register then return source, duty end
     end
 end
 
-function Shop.queueAt(shopId, locationId)
+-- fila de uma registradora
+function Shop.queueAt(shopId, locationId, register)
     local list = {}
     for _, entry in ipairs(S.Queue[shopId] or {}) do
-        if entry.location == locationId then list[#list + 1] = entry end
+        if entry.location == locationId and entry.register == register then list[#list + 1] = entry end
     end
     return list
+end
+
+-- cliente no atendente (sem registradora escolhida): a registradora com alguém no caixa e a menor fila
+function Shop.bestRegister(shop, loc)
+    local best, size
+    for index in ipairs(loc.registers or {}) do
+        if Shop.cashierAt(shop.id, loc.id, index) then
+            local n = #Shop.queueAt(shop.id, loc.id, index)
+            if not size or n < size then best, size = index, n end
+        end
+    end
+    return best
 end
 
 local function removeFromQueue(source)
@@ -44,11 +61,11 @@ local function removeFromQueue(source)
 end
 
 -- manda a fila para o caixa deste local
-function Shop.pushQueue(shopId, locationId)
-    local cashier = Shop.cashierAt(shopId, locationId)
+function Shop.pushQueue(shopId, locationId, register)
+    local cashier = Shop.cashierAt(shopId, locationId, register)
     if not cashier then return end
     local list = {}
-    for _, entry in ipairs(Shop.queueAt(shopId, locationId)) do
+    for _, entry in ipairs(Shop.queueAt(shopId, locationId, register)) do
         list[#list + 1] = { source = entry.source, name = entry.name, id = entry.id, lines = entry.lines, total = entry.total, at = entry.at, method = entry.method }
     end
     TriggerClientEvent("alfa_advanced_store:queue", cashier, S.list(list))
@@ -61,18 +78,20 @@ local function productView(shop, product)
     local entry = Bridge.catalog()[product.item] or {}
     local promo = S.promoActive(product)
     return {
-        item = product.item, label = entry.name or product.item, image = entry.image, weight = entry.weight or 0,
+        item = product.item, label = entry.name or product.item, image = product.image or entry.image, fallback = product.image and entry.image or entry.fallback, weight = entry.weight or 0,
         dept = product.dept, price = S.priceOf(product), oldPrice = promo and product.price or nil, promo = promo and product.promo.percent or nil,
         stock = product.max > 0 and product.stock or -1, sell = product.sell or 0,
     }
 end
 
-function Shop.view(shop, source, id, locationId)
+function Shop.view(shop, source, id, locationId, register)
     local products = {}
     for _, product in ipairs(shop.products) do
         if S.groupAllowed(product.groups, id, source) then products[#products + 1] = productView(shop, product) end
     end
-    local cashierSource = Shop.cashierAt(shop.id, locationId)
+    local loc = location(shop, locationId)
+    if not S.register(loc, register) then register = loc and Shop.bestRegister(shop, loc) or nil end
+    local cashierSource = register and Shop.cashierAt(shop.id, locationId, register)
     local role = S.roleOf(shop, id, source)
     local roleDef = role and S.roleDef(shop, role)
     local purchase
@@ -83,12 +102,12 @@ function Shop.view(shop, source, id, locationId)
     local last = MySQL.scalar.await("SELECT `items` FROM `alfa_advanced_store_sales` WHERE `shop_id` = ? AND `passport` = ? ORDER BY `id` DESC LIMIT 1", { shop.id, tostring(id) })
     local owner = shop.owner or {}
     return {
-        id = shop.id, location = locationId, name = shop.name, model = shop.model,
+        id = shop.id, location = locationId, register = register, name = shop.name, model = shop.model,
         ownerName = owner.kind == "player" and owner.name or owner.kind == "org" and owner.name or nil,
         departments = shop.departments, products = S.list(products), payments = shop.payments,
         cashier = cashierSource and { name = S.Duty[cashierSource].name } or nil,
-        queue = #Shop.queueAt(shop.id, locationId),
-        selfCheckout = Shop.selfAllowed(shop, locationId),
+        queue = register and #Shop.queueAt(shop.id, locationId, register) or 0,
+        selfCheckout = Shop.selfAllowed(shop, locationId, register),
         purchase = purchase,
         role = roleDef and roleDef.label or nil,
         buysItems = (function() for _, p in ipairs(shop.products) do if (p.sell or 0) > 0 then return true end end return false end)(),
@@ -98,10 +117,10 @@ function Shop.view(shop, source, id, locationId)
 end
 
 -- pode pagar sozinho? (sem caixa em serviço, fila grande ou PDV desligado)
-function Shop.selfAllowed(shop, locationId)
+function Shop.selfAllowed(shop, locationId, register)
     if not shop.pos.enabled then return true end
-    if not Shop.cashierAt(shop.id, locationId) then return shop.pos.selfCheckout end
-    return #Shop.queueAt(shop.id, locationId) >= shop.pos.queueLimit and shop.pos.selfCheckout
+    if not register or not Shop.cashierAt(shop.id, locationId, register) then return shop.pos.selfCheckout end
+    return #Shop.queueAt(shop.id, locationId, register) >= shop.pos.queueLimit and shop.pos.selfCheckout
 end
 
 function Shop.open(source, id, data)
@@ -112,7 +131,7 @@ function Shop.open(source, id, data)
     if not nearLocation(source, loc) then return S.fail(L("too_far")) end
     if not S.isOpen(shop) then return S.fail(L("shop_closed", shop.hours.open, shop.hours.close)) end
     if not S.groupAllowed(shop.groups, id, source) then return S.fail(L("shop_restricted")) end
-    return S.ok({ shop = Shop.view(shop, source, id, loc.id) })
+    return S.ok({ shop = Shop.view(shop, source, id, loc.id, tonumber(data.register)) })
 end
 
 -----------------------------------------------------------------------------------------------------------------------------------------
@@ -161,6 +180,26 @@ function Shop.updateEmpty(shop)
     end
 end
 
+-- funcionários online que recebem a comissão da equipe
+function Shop.onlineTeam(shop)
+    local radius = shop.purchasable.teamRadius or 0
+    local team = {}
+    for _, employee in ipairs(shop.employees or {}) do
+        local src = Bridge.getSource(employee.id)
+        if src then
+            local near = radius <= 0
+            if not near then
+                local me = S.coordsOf(src)
+                for _, loc in ipairs(shop.locations) do
+                    if me and S.dist(me, S.anchor(loc)) <= radius then near = true break end
+                end
+            end
+            if near then team[#team + 1] = { id = employee.id, source = src, name = employee.name } end
+        end
+    end
+    return team
+end
+
 -- paga, entrega, baixa estoque, divide o dinheiro. cashier = { source, id, name, role } ou nil
 function Shop.finalize(shop, source, id, lines, method, discount, cashier)
     local list, total = priceCart(shop, source, id, lines)
@@ -196,19 +235,34 @@ function Shop.finalize(shop, source, id, lines, method, discount, cashier)
 
     -- dinheiro: loja da cidade some (sumidouro); loja de jogador vai para o cofre, menos imposto e comissão
     local tax, commission = 0, 0
+    local payouts = {}   -- { { id, source, amount } }
     if not S.isCity(shop) then
         tax = math.floor(final * (shop.purchasable.tax or 0) / 100)
-        if cashier then
+        local mode = shop.commission and shop.commission.mode or "cashier"
+        if mode == "team" then
+            -- equipe online: X% da venda dividido igual entre os funcionários online (perto da loja, se a staff ligou o raio)
+            local percent = math.min(shop.commission.percent or 0, shop.purchasable.commissionMax or 0)
+            local team = Shop.onlineTeam(shop)
+            local pool = math.floor(final * percent / 100)
+            if pool > 0 and #team > 0 then
+                local each = math.floor(pool / #team)
+                for _, member in ipairs(team) do
+                    if each > 0 then payouts[#payouts + 1] = { id = member.id, source = member.source, amount = each } end
+                end
+            end
+        elseif cashier then
             local employee = S.employee(shop, cashier.id)
             local percent = math.min(employee and employee.commission or 0, shop.purchasable.commissionMax or 0)
-            commission = math.floor(final * percent / 100)
+            local amount = math.floor(final * percent / 100)
+            if amount > 0 then payouts[1] = { id = cashier.id, source = cashier.source, amount = amount } end
         end
+        for _, payout in ipairs(payouts) do commission = commission + payout.amount end
         shop.vault = (shop.vault or 0) + final - tax - commission
         if tax > 0 then pcall(Config.PayTax, tax, { id = shop.id, name = shop.name }) end
-        if commission > 0 and cashier then
-            Bridge.pay(cashier.id, cashier.source, commission, "bank")
-            local employee = S.employee(shop, cashier.id)
-            if employee then employee.earned = (employee.earned or 0) + commission end
+        for _, payout in ipairs(payouts) do
+            Bridge.pay(payout.id, payout.source, payout.amount, "bank")
+            local employee = S.employee(shop, payout.id)
+            if employee then employee.earned = (employee.earned or 0) + payout.amount end
         end
     end
     Shop.updateEmpty(shop)
@@ -223,7 +277,9 @@ function Shop.finalize(shop, source, id, lines, method, discount, cashier)
         if duty then
             duty.sales = (duty.sales or 0) + 1
             duty.total = (duty.total or 0) + final
-            duty.commission = (duty.commission or 0) + commission
+            for _, payout in ipairs(payouts) do
+                if tostring(payout.id) == tostring(cashier.id) then duty.commission = (duty.commission or 0) + payout.amount end
+            end
         end
     end
     local event = { tx = tx, shop = shop.id, shopName = shop.name, source = source, id = id, items = delivered, total = final, method = method, discount = discount, cashier = cashier and cashier.id or nil, tax = tax, commission = commission }
@@ -243,18 +299,20 @@ function Shop.checkout(source, id, data)
     removeFromQueue(source)
 
     if data.mode == "cashier" then
-        local cashier = Shop.cashierAt(shop.id, loc.id)
+        local register = S.register(loc, data.register) and tonumber(data.register) or Shop.bestRegister(shop, loc)
+        local cashier = register and Shop.cashierAt(shop.id, loc.id, register)
         if not cashier then return S.fail(L("no_cashier")) end
         local list, total = priceCart(shop, source, id, data.lines)
         if not list then return S.fail(total) end
         S.Queue[shop.id] = S.Queue[shop.id] or {}
-        table.insert(S.Queue[shop.id], { source = source, id = id, name = S.playerName(id), location = loc.id, lines = list, total = total, method = method, at = S.now() })
-        Shop.pushQueue(shop.id, loc.id)
+        table.insert(S.Queue[shop.id], { source = source, id = id, name = S.playerName(id), location = loc.id, register = register, lines = list, total = total, method = method, at = S.now() })
+        Shop.pushQueue(shop.id, loc.id, register)
         S.notify(cashier, "info", L("new_customer", S.playerName(id)))
-        return S.ok({ queued = true, position = #Shop.queueAt(shop.id, loc.id) })
+        return S.ok({ queued = true, position = #Shop.queueAt(shop.id, loc.id, register) })
     end
 
-    if not Shop.selfAllowed(shop, loc.id) then return S.fail(L("use_cashier")) end
+    local register = S.register(loc, data.register) and tonumber(data.register) or Shop.bestRegister(shop, loc)
+    if not Shop.selfAllowed(shop, loc.id, register) then return S.fail(L("use_cashier")) end
     local result = Shop.finalize(shop, source, id, data.lines, method, 0, nil)
     if result.success then S.log(shop.id, "sale", id, S.playerName(id), L("log_sale", result.tx, S.money(result.total))) end
     return result
@@ -262,7 +320,7 @@ end
 
 function Shop.leaveQueue(source)
     local shopId, entry = removeFromQueue(source)
-    if shopId and entry then Shop.pushQueue(shopId, entry.location) end
+    if shopId and entry then Shop.pushQueue(shopId, entry.location, entry.register) end
     S.Pending[source] = nil
     return S.ok()
 end
@@ -339,13 +397,14 @@ local function dutyView(source)
     local role = S.roleDef(shop, S.roleOf(shop, duty.id, source) or "")
     local employee = S.employee(shop, duty.id)
     local list = {}
-    for _, entry in ipairs(Shop.queueAt(shop.id, duty.location)) do
+    for _, entry in ipairs(Shop.queueAt(shop.id, duty.location, duty.register)) do
         list[#list + 1] = { source = entry.source, name = entry.name, id = entry.id, lines = entry.lines, total = entry.total, at = entry.at, method = entry.method }
     end
     return {
-        shopId = shop.id, location = duty.location, shopName = shop.name, name = duty.name, role = role and role.label or "-",
+        shopId = shop.id, location = duty.location, register = duty.register, shopName = shop.name, name = duty.name, role = role and role.label or "-",
         maxDiscount = role and role.discount or 0, payments = shop.payments,
         commission = math.min(employee and employee.commission or 0, shop.purchasable.commissionMax or 0),
+        commissionMode = shop.commission and shop.commission.mode or "cashier",
         city = S.isCity(shop),
         stats = { sales = duty.sales or 0, total = duty.total or 0, commission = duty.commission or 0 },
         queue = S.list(list),
@@ -356,12 +415,17 @@ function Shop.posOpen(source, id, data)
     local shop = S.Shops[tonumber(data.shopId) or -1]
     if not shop or not shop.active or not shop.pos.enabled then return S.fail(L("shop_not_found")) end
     local loc = location(shop, tonumber(data.location))
-    if not loc or not nearLocation(source, loc) then return S.fail(L("too_far")) end
+    local register = tonumber(data.register)
+    local point = S.register(loc, register)
+    if not point then return S.fail(L("shop_not_found")) end
+    local me = S.coordsOf(source)
+    if me and S.dist(me, point) > NEAR then return S.fail(L("too_far")) end
     if not S.can(shop, id, source, "sell") then return S.fail(L("no_permission")) end
-    local other = Shop.cashierAt(shop.id, loc.id)
+    local other = Shop.cashierAt(shop.id, loc.id, register)
     if other and other ~= source then return S.fail(L("cashier_taken", S.Duty[other].name)) end
-    S.Duty[source] = S.Duty[source] and S.Duty[source].shop == shop.id and S.Duty[source] or { shop = shop.id, location = loc.id, id = id, name = S.playerName(id), since = S.now() }
-    S.Duty[source].location = loc.id
+    local current = S.Duty[source]
+    if current and (current.shop ~= shop.id or current.location ~= loc.id or current.register ~= register) then Shop.posClose(source) current = nil end
+    S.Duty[source] = current or { shop = shop.id, location = loc.id, register = register, id = id, name = S.playerName(id), since = S.now() }
     shop.lastActive = S.now()
     return S.ok({ pos = dutyView(source) })
 end
@@ -370,7 +434,7 @@ function Shop.posClose(source)
     local duty = S.Duty[source]
     if not duty then return S.ok() end
     S.Duty[source] = nil
-    for _, entry in ipairs(Shop.queueAt(duty.shop, duty.location)) do S.notify(entry.source, "info", L("cashier_left")) end
+    for _, entry in ipairs(Shop.queueAt(duty.shop, duty.location, duty.register)) do S.notify(entry.source, "info", L("cashier_left")) end
     return S.ok()
 end
 
@@ -380,7 +444,7 @@ function Shop.posCharge(source, id, data)
     if not shop then return S.fail(L("not_on_duty")) end
     local target = tonumber(data.customer)
     local entry
-    for _, e in ipairs(Shop.queueAt(shop.id, duty.location)) do
+    for _, e in ipairs(Shop.queueAt(shop.id, duty.location, duty.register)) do
         if e.source == target then entry = e end
     end
     if not entry then return S.fail(L("customer_gone")) end
@@ -446,7 +510,7 @@ CreateThread(function()
             local shop = S.Shops[duty.shop]
             local loc = shop and location(shop, duty.location)
             local me = S.coordsOf(source)
-            if not loc or (me and S.dist(me, loc.counter or loc.npc) > 15.0) then
+            if not loc or (me and S.dist(me, S.register(loc, duty.register) or S.anchor(loc)) > 15.0) then
                 Shop.posClose(source)
                 S.notify(source, "info", L("left_register"))
                 TriggerClientEvent("alfa_advanced_store:posClosed", source)
@@ -458,9 +522,9 @@ CreateThread(function()
                 local shop = S.Shops[shopId]
                 local loc = shop and location(shop, entry.location)
                 local me = S.coordsOf(entry.source)
-                if not loc or not me or S.dist(me, loc.counter or loc.npc) > 25.0 or S.now() - entry.at > 600 then
+                if not loc or not me or S.dist(me, S.register(loc, entry.register) or S.anchor(loc)) > 25.0 or S.now() - entry.at > 600 then
                     table.remove(list, index)
-                    Shop.pushQueue(shopId, entry.location)
+                    Shop.pushQueue(shopId, entry.location, entry.register)
                 end
             end
         end

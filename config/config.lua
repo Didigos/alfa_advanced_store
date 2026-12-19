@@ -69,7 +69,22 @@ Config.Wholesale = {
     coords = vector4(812.45, -2985.22, 6.02, 87.0),        -- onde o funcionário pega o caminhão
     spawn = vector4(805.10, -2978.70, 6.02, 270.0),        -- onde o caminhão aparece
     blip = { sprite = 478, color = 5 },
-    loadTime = 8,                                           -- segundos carregando as caixas
+    loadTime = 8,                                           -- só no carregamento rápido: segundos da barra
+    manualLoad = true,                                      -- true = pega as caixas da pilha e põe no caminhão uma a uma; false = barra rápida
+    pile = vector4(815.20, -2981.60, 6.02, 87.0),           -- onde ficam as caixas empilhadas para pegar
+}
+
+-- marker no chão dos pontos da entrega (fornecedor, pilha de caixas, traseira do caminhão, doca)
+Config.DeliveryMarker = { type = 1, size = 1.2, color = { 45, 127, 197, 140 } }
+Config.DeliveryCancelKey = "F7"     -- tecla padrão para desistir da entrega (cada jogador pode trocar em Configurações > Teclas > FiveM)
+
+-- animações da entrega (dicionário, animação, duração em ms). Troque à vontade.
+Config.DeliveryAnims = {
+    pickupGround = { dict = "pickup_object", clip = "pickup_low", time = 1100 },        -- pegar a caixa da pilha
+    putVehicle   = { dict = "mp_common", clip = "givetake1_a", time = 1200 },          -- colocar a caixa no caminhão
+    takeVehicle  = { dict = "mp_common", clip = "givetake1_b", time = 1200 },          -- tirar a caixa do caminhão
+    putGround    = { dict = "pickup_object", clip = "putdown_low", time = 1100 },       -- colocar a caixa na doca
+    carry        = { dict = "anim@heists@box_carry@", clip = "idle" },                 -- andando com a caixa
 }
 
 -- caminhão pelo tamanho do pedido (caixas). O primeiro que comporta o pedido é usado.
@@ -145,7 +160,7 @@ Config.Models = {
 -----------------------------------------------------------------------------------------------------------------------------------------
 Config.ShopDefaults = {
     payments = { cash = true, bank = true, card = false },
-    purchasable = { enabled = false, price = 100000, tax = 5, priceMin = 30, priceMax = 50, commissionMax = 10, lostAfterDays = 7, inactiveDays = 14, orgAllowed = true, cityFallback = true, refund = 50 },
+    purchasable = { enabled = false, price = 100000, tax = 5, priceMin = 30, priceMax = 50, commissionMax = 10, lostAfterDays = 7, inactiveDays = 14, orgAllowed = true, cityFallback = true, refund = 50, teamRadius = 150 },
     pos = { enabled = true, selfCheckout = true, queueLimit = 4, cashierDiscount = 10, managerDiscount = 20 },
     restock = { auto = true, autoMinutes = 20, freight = 80, mission = true, perCrate = 15, itemsPerCrate = 20, cityRestock = true },
     robbery = { enabled = true, minPolice = 3, cooldown = 45, registerTime = 20, safeTime = 60, register = { 200, 600 }, safe = { 1000, 3000 }, alert = true, takeVault = false },
@@ -174,5 +189,17 @@ Config.Notify = nil
 
 -- vRP: arquivo com a lista de itens (para nome, imagem e peso)
 Config.VrpItemFile = "config/Item.lua"
--- imagem do item no painel. {index} = nome da imagem do item. Troque pelo caminho do seu inventário.
-Config.ItemImage = "nui://inventory/web-side/images/{index}.png"
+-- IMAGENS DOS PRODUTOS
+-- Config.ItemImage vazio = usa a pasta do seu inventário (Config.InventoryImages abaixo), sem configurar nada.
+-- Preenchido = busca de lá (nuvem: Fivemanager, Cloudflare R2, Imgur... ou outra pasta local nui://).
+--   {name}  = código do item (ex.: water)          {index} = nome da imagem que o inventário guarda no item
+--   ex.: Config.ItemImage = "https://seu-cdn.com/itens/{name}.png"
+-- Se a imagem não carregar, a tela tenta a pasta do inventário; se também não tiver, mostra um ícone de caixa.
+-- A staff ainda pode colar um link de imagem só para um produto (/lojasadmin > Produtos), que vale antes de tudo.
+Config.ItemImage = ""
+Config.InventoryImages = {
+    vrp    = "nui://inventory/web-side/images/{index}.png",   -- {index} = campo Index do item no vRP
+    ox     = "nui://ox_inventory/web/images/{name}.png",
+    qbcore = "nui://qb-inventory/html/images/{index}",         -- {index} = campo image do item (já vem com .png)
+    esx    = "",                                              -- ESX puro não tem pasta padrão: use Config.ItemImage
+}

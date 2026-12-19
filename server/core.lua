@@ -118,6 +118,14 @@ function S.vec(value)
     return { x = x + 0.0, y = y + 0.0, z = z + 0.0, h = S.num(value.h, -360, 360, 0.0) }
 end
 
+-- link de imagem aceito: https://, http:// ou nui://
+function S.imageUrl(value)
+    local url = S.text(value, 300)
+    if not url then return nil end
+    if url:match("^https?://") or url:match("^nui://") then return url end
+    return nil
+end
+
 function S.dist(a, b)
     if not a or not b then return math.huge end
     local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z
@@ -219,21 +227,39 @@ function S.isCity(shop) return not shop.owner or shop.owner.kind == "city" or no
 -----------------------------------------------------------------------------------------------------------------------------------------
 -- VALIDAÇÃO DE UMA LOJA (painel da staff)
 -----------------------------------------------------------------------------------------------------------------------------------------
+local MAX_REGISTERS = 10
+
 local function cleanLocation(input, index)
     if type(input) ~= "table" then return nil end
+    -- registradoras: lista de pontos (compra, caixa do funcionário e roubo). Versões antigas tinham counter + register.
+    local registers = {}
+    local source = type(input.registers) == "table" and input.registers or { input.counter, input.register }
+    for _, entry in ipairs(source) do
+        local point = S.vec(entry)
+        local duplicate = false
+        for _, other in ipairs(registers) do
+            if point and S.dist(point, other) < 1.0 then duplicate = true end
+        end
+        if point and not duplicate and #registers < MAX_REGISTERS then registers[#registers + 1] = point end
+    end
     local loc = {
         id = S.int(input.id, 1, 9999, index),
         label = S.text(input.label, 40) or L("location_n", index),
         npc = S.vec(input.npc),
-        counter = S.vec(input.counter),
-        register = S.vec(input.register),
+        registers = S.list(registers),
         safe = S.vec(input.safe),
         dock = S.vec(input.dock),
         npcModel = S.text(input.npcModel, 40),
     }
-    if not loc.npc and not loc.counter then return nil end
+    if not loc.npc and #registers == 0 then return nil end
     return loc
 end
+
+-- ponto principal do local (blip, NPC, distância)
+function S.anchor(loc) return loc.npc or (loc.registers and loc.registers[1]) end
+
+-- registradora número n do local
+function S.register(loc, n) return loc and loc.registers and loc.registers[tonumber(n) or -1] end
 
 local function cleanProducts(input, departments, existing)
     local list, seen = {}, {}
@@ -254,6 +280,7 @@ local function cleanProducts(input, departments, existing)
                 max = S.int(entry.max, 0, 100000, 0),                     -- 0 = estoque infinito
                 sell = S.int(entry.sell, 0, 100000000, 0),                -- quanto a loja paga (0 = não compra)
                 groups = type(entry.groups) == "string" and S.text(entry.groups, 120) or nil,   -- "Police,Paramedic" (vazio = todos)
+                image = S.imageUrl(entry.image),   -- imagem só deste produto (opcional, vale antes da config)
                 stock = 0,
                 promo = old and old.promo or nil,
             }
@@ -334,6 +361,7 @@ function S.cleanShop(input, existing)
             orgAllowed = S.bool(p.orgAllowed, defaults.purchasable.orgAllowed),
             cityFallback = S.bool(p.cityFallback, defaults.purchasable.cityFallback),
             refund = S.int(p.refund, 0, 100, defaults.purchasable.refund),
+            teamRadius = S.int(p.teamRadius, 0, 100000, defaults.purchasable.teamRadius or 0),   -- comissão da equipe: só quem está até N m (0 = qualquer lugar)
         },
         pos = {
             enabled = S.bool(pos.enabled, defaults.pos.enabled),
@@ -368,6 +396,7 @@ function S.cleanShop(input, existing)
         orders = existing and existing.orders or {},
         lastActive = existing and existing.lastActive or S.now(),
         emptySince = existing and existing.emptySince or nil,
+        commission = existing and existing.commission or { mode = "cashier", percent = 0 },   -- o dono escolhe no tablet
         createdAt = existing and existing.createdAt or S.now(),
     }
     return shop
@@ -435,6 +464,15 @@ function S.loadAll()
             shop.employees = shop.employees or {}
             shop.orders = shop.orders or {}
             shop.vault = shop.vault or 0
+            shop.commission = shop.commission or { mode = "cashier", percent = 0 }
+            shop.purchasable = shop.purchasable or {}
+            shop.purchasable.teamRadius = shop.purchasable.teamRadius or (Config.ShopDefaults.purchasable.teamRadius or 0)
+            local locations = {}
+            for index, loc in ipairs(shop.locations or {}) do
+                local clean = cleanLocation(loc, index)
+                if clean then locations[#locations + 1] = clean end
+            end
+            shop.locations = locations
             S.Shops[row.id] = shop
         end
     end

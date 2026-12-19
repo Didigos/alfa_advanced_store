@@ -43,6 +43,7 @@ const perDay = [1210, 1480, 1620, 1390, 1850, 1940, 1890].map((total, i) => ({ d
 export const mockManage: ManageData = {
   shop: { id: 1, name: "Conveniência 24h", model: "convenience", open: true, ownerName: "Família Silva", ownerKind: "org", since: now() - 8 * 86400,
     vault: 6725, tax: 5, commissionMax: 10, lostAfterDays: 7, refund: 60000, selfCheckout: true, queueLimit: 4,
+    commission: { mode: "cashier", percent: 0, radius: 150, online: 2 },
     restock: { auto: true, autoMinutes: 20, freight: 80, mission: true, perCrate: 15, itemsPerCrate: 20 } },
   me: { id: "1001", role: "owner", label: "Dono", perms: { sell: true, restock: true, order: true, delivery: true, prices: true, staff: true, withdraw: true }, discount: 100 },
   stats: { today: 1940, yesterday: 1730, week: 11380, profit: 4210, perDay },
@@ -77,13 +78,13 @@ export const mockManage: ManageData = {
 export const mockAdminShop: AdminShop = {
   id: 1, name: "Conveniência 24h", model: "convenience", active: true, hours: { open: 0, close: 24 }, blip: { show: true, sprite: 52, color: 2 },
   payments: { cash: true, bank: true, card: false }, groups: "",
-  locations: [{ id: 1, label: "Praça Legion", npc: { x: 24.5, y: -1346.6, z: 28.5, h: 270 }, counter: { x: 25.7, y: -1345.4, z: 28.5 }, register: { x: 24.9, y: -1344.9, z: 28.5 }, safe: { x: 28.2, y: -1339.2, z: 28.5 } }],
+  locations: [{ id: 1, label: "Praça Legion", npc: { x: 24.5, y: -1346.6, z: 28.5, h: 270 }, registers: [{ x: 24.9, y: -1344.9, z: 28.5 }, { x: 26.1, y: -1345.6, z: 28.5 }], safe: { x: 28.2, y: -1339.2, z: 28.5 } }],
   departments: [{ id: "drinks", name: "Bebidas" }, { id: "food", name: "Lanches" }],
   products: [
     { item: "water", dept: "drinks", price: 4, cost: 2, max: 200, stock: 140, sell: 0 },
     { item: "sandwich", dept: "food", price: 14, cost: 7, max: 100, stock: 62, sell: 0 },
   ],
-  purchasable: { enabled: true, price: 120000, tax: 5, priceMin: 30, priceMax: 50, commissionMax: 10, lostAfterDays: 7, inactiveDays: 14, orgAllowed: true, cityFallback: true, refund: 50 },
+  purchasable: { enabled: true, price: 120000, tax: 5, priceMin: 30, priceMax: 50, commissionMax: 10, lostAfterDays: 7, inactiveDays: 14, orgAllowed: true, cityFallback: true, refund: 50, teamRadius: 150 },
   pos: { enabled: true, selfCheckout: true, queueLimit: 4 },
   restock: { auto: true, autoMinutes: 20, freight: 80, mission: true, perCrate: 15, itemsPerCrate: 20, cityRestock: true },
   robbery: { enabled: true, minPolice: 3, cooldown: 45, registerTime: 20, safeTime: 60, register: [200, 600], safe: [1000, 3000], alert: true, takeVault: false },

@@ -65,7 +65,7 @@ function Manage.data(source, id, data)
         local entry = Bridge.catalog()[product.item] or {}
         local lo, hi = S.priceRange(shop, product)
         products[#products + 1] = {
-            item = product.item, label = entry.name or product.item, image = entry.image, dept = product.dept,
+            item = product.item, label = entry.name or product.item, image = product.image or entry.image, fallback = product.image and entry.image or entry.fallback, dept = product.dept,
             stock = product.stock, max = product.max, cost = product.cost, price = product.price, basePrice = product.basePrice or product.price,
             min = lo, maxPrice = hi, sold = sold[product.item] or 0,
             promo = S.promoActive(product) and product.promo or nil,
@@ -104,6 +104,7 @@ function Manage.data(source, id, data)
         shop = { id = shop.id, name = shop.name, model = shop.model, open = S.isOpen(shop), ownerName = owner.name, ownerKind = owner.kind, since = owner.since,
                  vault = shop.vault or 0, tax = p.tax, commissionMax = p.commissionMax, lostAfterDays = p.lostAfterDays, emptySince = shop.emptySince,
                  refund = math.floor((owner.paid or p.price) * (p.refund or 0) / 100), selfCheckout = shop.pos.selfCheckout, queueLimit = shop.pos.queueLimit,
+                 commission = { mode = shop.commission and shop.commission.mode or "cashier", percent = shop.commission and shop.commission.percent or 0, radius = p.teamRadius or 0, online = #Shop.onlineTeam(shop) },
                  restock = { auto = shop.restock.auto, autoMinutes = shop.restock.autoMinutes, freight = shop.restock.freight, mission = shop.restock.mission, perCrate = shop.restock.perCrate, itemsPerCrate = shop.restock.itemsPerCrate } },
         me = { id = id, role = role, label = roleDef.label, perms = roleDef.perms, discount = roleDef.discount },
         stats = { today = todayTotal, yesterday = yesterdayTotal, week = week, profit = week - cost - math.floor(week * (p.tax or 0) / 100), perDay = perDay },
@@ -267,6 +268,19 @@ function Manage.fire(source, id, data)
     if src and S.Duty[src] and S.Duty[src].shop == shop.id then Shop.posClose(src) TriggerClientEvent("alfa_advanced_store:posClosed", src) end
     S.touch(shop)
     S.log(shop.id, "staff", id, S.playerName(id), L("log_fire", employee.name))
+    return S.ok()
+end
+
+-- comissão: só quem está no caixa (cada um com a sua %) ou a equipe online (X% dividido igual). Só o Dono escolhe.
+function Manage.setCommission(source, id, data)
+    local shop, myRole = myShop(source, id, data)
+    if not shop then return S.fail(myRole) end
+    if myRole ~= "owner" then return S.fail(L("no_permission")) end
+    local mode = data.mode == "team" and "team" or "cashier"
+    local percent = S.int(data.percent, 0, shop.purchasable.commissionMax or 0, 0)
+    shop.commission = { mode = mode, percent = percent }
+    S.touch(shop)
+    S.log(shop.id, "staff", id, S.playerName(id), L(mode == "team" and "log_commission_team" or "log_commission_cashier", percent))
     return S.ok()
 end
 

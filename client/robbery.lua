@@ -8,9 +8,9 @@ local ANIMS = {
     safe = { dict = "mini@safe_cracking", clip = "dial_turn_clock_normal" },
 }
 
-function Robbery.start(shop, loc, kind)
+function Robbery.start(shop, loc, kind, register)
     if Robbery.active then return end
-    local result = Store.call("rob:start", { shopId = shop.id, location = loc.id, kind = kind })
+    local result = Store.call("rob:start", { shopId = shop.id, location = loc.id, kind = kind, register = register })
     if type(result) ~= "table" or not result.success then
         Store.alert("error", type(result) == "table" and result.message or L("no_response"))
         return
@@ -18,7 +18,8 @@ function Robbery.start(shop, loc, kind)
     Robbery.active = true
     World.setPrompt(nil)
     local ped = PlayerPedId()
-    local spot = vector3(loc[kind].x, loc[kind].y, loc[kind].z)
+    local p = kind == "safe" and loc.safe or loc.registers[register or 1]
+    local spot = vector3(p.x, p.y, p.z)
     local anim = ANIMS[kind]
     RequestAnimDict(anim.dict)
     local timeout = GetGameTimer() + 3000
