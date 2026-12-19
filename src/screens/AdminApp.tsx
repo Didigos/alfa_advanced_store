@@ -331,7 +331,8 @@ function ProductsTab({ shop, patch, items }: { shop: AdminShop; patch: (p: Parti
               {shown.length === 0 && <tr><td colSpan={7}><Empty>{t("Busque um item ao lado para adicionar.")}</Empty></td></tr>}
               {shown.map((p) => (
                 <tr key={p.item} className="border-b border-divider last:border-0">
-                  <td className="p-2.5"><div className="flex items-center gap-2"><ItemThumb src={byId[p.item]?.image} size="sm" /><div className="min-w-0"><div className="font-semibold text-text truncate">{byId[p.item]?.name || p.item}</div><div className="text-faint font-mono text-[0.625rem]">{p.item}</div></div></div></td>
+                  <td className="p-2.5"><div className="flex items-center gap-2"><ItemThumb src={p.image || byId[p.item]?.image} fallback={p.image ? byId[p.item]?.image || byId[p.item]?.fallback : byId[p.item]?.fallback} size="sm" /><div className="min-w-0"><div className="font-semibold text-text truncate">{byId[p.item]?.name || p.item}</div><div className="text-faint font-mono text-[0.625rem]">{p.item}</div>
+                    <Input value={p.image || ""} onChange={(e) => setProduct(p.item, { image: e.target.value.trim() || undefined })} placeholder={t("Imagem (link opcional)")} title={t("Link https:// ou nui:// só para este produto. Vazio usa a imagem padrão do item.")} className="w-44 mt-1 !h-7 text-[0.6875rem]" /></div></div></td>
                   <td className="p-1.5"><Input type="number" value={p.basePrice ?? p.price} onChange={(e) => setProduct(p.item, { price: n(e.target.value), basePrice: n(e.target.value) })} className="w-20 text-center" /></td>
                   <td className="p-1.5"><Input type="number" value={p.cost} onChange={(e) => setProduct(p.item, { cost: n(e.target.value) })} className="w-20 text-center" /></td>
                   <td className="p-1.5"><Input type="number" value={p.max} onChange={(e) => setProduct(p.item, { max: n(e.target.value) })} className="w-20 text-center" /></td>
@@ -356,7 +357,7 @@ function ProductsTab({ shop, patch, items }: { shop: AdminShop; patch: (p: Parti
             const has = shop.products.some((p) => p.item === i.id)
             return (
               <button key={i.id} disabled={has} onClick={() => addItem(i)} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-hover cursor-pointer disabled:opacity-50">
-                <ItemThumb src={i.image} size="sm" />
+                <ItemThumb src={i.image} fallback={i.fallback} size="sm" />
                 <div className="flex-1 min-w-0"><div className="text-xs font-semibold text-text truncate">{i.name}</div><div className="text-[0.625rem] font-mono text-faint">{i.id}</div></div>
                 {has ? <Chip>{t("Já tem")}</Chip> : <Plus size={14} className="text-primary" />}
               </button>

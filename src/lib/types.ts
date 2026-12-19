@@ -3,7 +3,7 @@ export type Method = "cash" | "bank" | "card"
 export type Point = { x: number; y: number; z: number; h?: number }
 
 export type ShopProduct = {
-  item: string; label: string; image?: string; weight: number; dept: string
+  item: string; label: string; image?: string; fallback?: string; weight: number; dept: string
   price: number; oldPrice?: number; promo?: number; stock: number; sell: number
 }
 
@@ -34,7 +34,7 @@ export type Perms = { sell: boolean; restock: boolean; order: boolean; delivery:
 export type Role = { id: string; label: string; perms: Perms; discount: number }
 
 export type ManageProduct = {
-  item: string; label: string; image?: string; dept: string; stock: number; max: number; cost: number
+  item: string; label: string; image?: string; fallback?: string; dept: string; stock: number; max: number; cost: number
   price: number; basePrice: number; min: number; maxPrice: number; sold: number
   promo?: { percent: number; until: number } | null
 }
@@ -65,7 +65,7 @@ export type ShopSummary = {
 }
 
 export type Location = { id: number; label: string; npc?: Point; registers?: Point[]; safe?: Point; dock?: Point; npcModel?: string }
-export type AdminProduct = { item: string; dept: string; price: number; basePrice?: number; cost: number; max: number; stock?: number; sell: number; groups?: string }
+export type AdminProduct = { item: string; dept: string; price: number; basePrice?: number; cost: number; max: number; stock?: number; sell: number; groups?: string; image?: string }
 
 export type AdminShop = {
   id?: number; name: string; model: string; active: boolean
@@ -81,7 +81,7 @@ export type AdminShop = {
   employees?: { id: string; name: string; role: string }[]
 }
 
-export type CatalogItem = { id: string; name: string; image?: string; weight?: number }
+export type CatalogItem = { id: string; name: string; image?: string; fallback?: string; weight?: number }
 export type Model = { id: string; label: string; icon?: string }
 export type Settings = { maxShopsPerPlayer: number; maxShopsPerOrg: number; showBlips: boolean; logDays: number }
 export type AdminPayload = { shops: ShopSummary[]; models: Model[]; settings: Settings; items: CatalogItem[]; currency: string }

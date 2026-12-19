@@ -118,6 +118,14 @@ function S.vec(value)
     return { x = x + 0.0, y = y + 0.0, z = z + 0.0, h = S.num(value.h, -360, 360, 0.0) }
 end
 
+-- link de imagem aceito: https://, http:// ou nui://
+function S.imageUrl(value)
+    local url = S.text(value, 300)
+    if not url then return nil end
+    if url:match("^https?://") or url:match("^nui://") then return url end
+    return nil
+end
+
 function S.dist(a, b)
     if not a or not b then return math.huge end
     local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z
@@ -272,6 +280,7 @@ local function cleanProducts(input, departments, existing)
                 max = S.int(entry.max, 0, 100000, 0),                     -- 0 = estoque infinito
                 sell = S.int(entry.sell, 0, 100000000, 0),                -- quanto a loja paga (0 = não compra)
                 groups = type(entry.groups) == "string" and S.text(entry.groups, 120) or nil,   -- "Police,Paramedic" (vazio = todos)
+                image = S.imageUrl(entry.image),   -- imagem só deste produto (opcional, vale antes da config)
                 stock = 0,
                 promo = old and old.promo or nil,
             }

@@ -161,7 +161,7 @@ export function ShopScreen({ view: initial }: { view: ShopView }) {
                   return (
                     <motion.div key={p.item} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
                       className={cx("relative bg-card border rounded-xl p-3 flex flex-col gap-2", inCart ? "border-primary" : "border-line", out && "opacity-60")}>
-                      <ItemThumb src={p.image} size="lg" />
+                      <ItemThumb src={p.image} fallback={p.fallback} size="lg" />
                       {p.promo ? <span className="absolute top-4 left-4 text-[0.6875rem] font-bold text-white bg-primary rounded px-1.5 py-px">-{p.promo}%</span> : null}
                       <button onClick={() => toggleFav(p.item)} aria-label={t("Favoritar")} className="absolute top-4 right-4 cursor-pointer">
                         <Star size={15} className={favs.includes(p.item) ? "text-warn fill-current" : "text-faint"} />
@@ -291,7 +291,7 @@ function SellTab({ view, items, onDone }: { view: ShopView; items: ShopProduct[]
       <div className="grid grid-cols-2 gap-3">
         {items.map((p) => (
           <div key={p.item} className="bg-card border border-line rounded-xl p-3 flex items-center gap-3">
-            <ItemThumb src={p.image} />
+            <ItemThumb src={p.image} fallback={p.fallback} />
             <div className="flex-1 min-w-0"><div className="text-[0.8125rem] font-semibold text-text truncate">{p.label}</div><div className="text-xs text-muted">{t("Paga {v} cada", { v: money(p.sell) })}</div></div>
             <Input type="number" min={1} value={amounts[p.item] || 1} onChange={(e) => setAmounts({ ...amounts, [p.item]: Math.max(1, Number(e.target.value) || 1) })} className="w-16 text-center" />
             <Button kind="primary" onClick={() => sell(p)} icon={<Tag size={13} />}>{t("Vender")}</Button>

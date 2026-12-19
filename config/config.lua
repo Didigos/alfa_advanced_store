@@ -189,5 +189,17 @@ Config.Notify = nil
 
 -- vRP: arquivo com a lista de itens (para nome, imagem e peso)
 Config.VrpItemFile = "config/Item.lua"
--- imagem do item no painel. {index} = nome da imagem do item. Troque pelo caminho do seu inventário.
-Config.ItemImage = "nui://inventory/web-side/images/{index}.png"
+-- IMAGENS DOS PRODUTOS
+-- Config.ItemImage vazio = usa a pasta do seu inventário (Config.InventoryImages abaixo), sem configurar nada.
+-- Preenchido = busca de lá (nuvem: Fivemanager, Cloudflare R2, Imgur... ou outra pasta local nui://).
+--   {name}  = código do item (ex.: water)          {index} = nome da imagem que o inventário guarda no item
+--   ex.: Config.ItemImage = "https://seu-cdn.com/itens/{name}.png"
+-- Se a imagem não carregar, a tela tenta a pasta do inventário; se também não tiver, mostra um ícone de caixa.
+-- A staff ainda pode colar um link de imagem só para um produto (/lojasadmin > Produtos), que vale antes de tudo.
+Config.ItemImage = ""
+Config.InventoryImages = {
+    vrp    = "nui://inventory/web-side/images/{index}.png",   -- {index} = campo Index do item no vRP
+    ox     = "nui://ox_inventory/web/images/{name}.png",
+    qbcore = "nui://qb-inventory/html/images/{index}",         -- {index} = campo image do item (já vem com .png)
+    esx    = "",                                              -- ESX puro não tem pasta padrão: use Config.ItemImage
+}

@@ -21,7 +21,8 @@ Quem tem a ace `alfa_advanced_store.admin` (`add_ace group.admin alfa_advanced_s
 
 - Dinheiro na mão é o item `dollars` e o dinheiro sujo do roubo é `dollarsz` (`Config.VrpMoneyItem` / `Config.VrpDirtyItem`). Banco pelo `vRP.GetBank` / `PaymentBank` / `GiveBank`.
 - Pagamento em **Cartão** pede o item `creditcard` (`Config.CardItem`) e desconta do banco.
-- Nomes e pesos dos itens vêm de `itemList()` da base. As imagens usam `Config.ItemImage` (padrão `nui://inventory/web-side/images/{index}.png`): troque para o caminho do seu inventário.
+- Nomes e pesos dos itens vêm de `itemList()` da base.
+- Imagens dos produtos, nesta ordem: link colado no produto em `/lojasadmin > Produtos` → `Config.ItemImage` (ex.: `https://seu-cdn.com/itens/{name}.png` para Fivemanager, Cloudflare R2 etc.; `{name}` = código do item, `{index}` = imagem que o inventário guarda) → pasta do inventário (`Config.InventoryImages`, já pronta para vRP, ox_inventory e qb-inventory). Com `Config.ItemImage` vazio, usa a pasta do inventário. Se uma imagem não carregar, a tela tenta a pasta do inventário e, por último, mostra um ícone de caixa: nada quebra se faltar imagem.
 - Polícia em serviço: `vRP.HasService(passaporte, "Police")` para cada grupo de `Config.PoliceGroups`.
 
 ## Comandos

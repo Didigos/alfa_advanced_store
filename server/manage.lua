@@ -65,7 +65,7 @@ function Manage.data(source, id, data)
         local entry = Bridge.catalog()[product.item] or {}
         local lo, hi = S.priceRange(shop, product)
         products[#products + 1] = {
-            item = product.item, label = entry.name or product.item, image = entry.image, dept = product.dept,
+            item = product.item, label = entry.name or product.item, image = product.image or entry.image, fallback = product.image and entry.image or entry.fallback, dept = product.dept,
             stock = product.stock, max = product.max, cost = product.cost, price = product.price, basePrice = product.basePrice or product.price,
             min = lo, maxPrice = hi, sold = sold[product.item] or 0,
             promo = S.promoActive(product) and product.promo or nil,

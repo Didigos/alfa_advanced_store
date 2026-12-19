@@ -78,7 +78,7 @@ local function productView(shop, product)
     local entry = Bridge.catalog()[product.item] or {}
     local promo = S.promoActive(product)
     return {
-        item = product.item, label = entry.name or product.item, image = entry.image, weight = entry.weight or 0,
+        item = product.item, label = entry.name or product.item, image = product.image or entry.image, fallback = product.image and entry.image or entry.fallback, weight = entry.weight or 0,
         dept = product.dept, price = S.priceOf(product), oldPrice = promo and product.price or nil, promo = promo and product.promo.percent or nil,
         stock = product.max > 0 and product.stock or -1, sell = product.sell or 0,
     }

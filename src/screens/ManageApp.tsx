@@ -182,7 +182,7 @@ function StockTab({ data, reload }: { data: ManageData; reload: () => void }) {
               const coming = pending(p.item)
               return (
                 <tr key={p.item} className="border-b border-divider last:border-0 text-text">
-                  <td className="p-3"><div className="flex items-center gap-2.5"><ItemThumb src={p.image} size="sm" /><span className="font-semibold">{p.label}</span>{p.promo && <Chip tone="primary">-{p.promo.percent}%</Chip>}</div></td>
+                  <td className="p-3"><div className="flex items-center gap-2.5"><ItemThumb src={p.image} fallback={p.fallback} size="sm" /><span className="font-semibold">{p.label}</span>{p.promo && <Chip tone="primary">-{p.promo.percent}%</Chip>}</div></td>
                   <td className="p-3">
                     {infinite ? <span className="text-muted">{t("Sem limite")}</span> : (
                       <div className="flex flex-col gap-1">

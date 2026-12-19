@@ -147,25 +147,43 @@ local function vrpItems()
     return vrpItemList and vrpItemList() or {}
 end
 
--- lista para o painel: { id, name, image, weight }
+-- imagem do item: Config.ItemImage (se preenchido) e a pasta do inventário como reserva
+local function fill(template, name, index)
+    if type(template) ~= "string" or template == "" then return nil end
+    local values = { name = tostring(name), index = tostring(index or name) }
+    return (template:gsub("{(%a+)}", function(key) return values[key] end))
+end
+
+local function images(kind, name, index)
+    local localUrl = fill((Config.InventoryImages or {})[kind], name, index)
+    local custom = fill(Config.ItemImage, name, index)
+    if custom then return custom, localUrl ~= custom and localUrl or nil end
+    return localUrl, nil
+end
+
+-- lista para o painel: { id, name, image, fallback, weight }
 function Bridge.items()
     local list = {}
+    local function add(kind, name, label, index, weight)
+        local image, fallback = images(kind, name, index)
+        list[#list + 1] = { id = name, name = label or name, image = image, fallback = fallback, weight = weight or 0 }
+    end
     if Bridge.ox then
         for name, item in pairs(exports.ox_inventory:Items() or {}) do
-            list[#list + 1] = { id = name, name = item.label or name, image = ("nui://ox_inventory/web/images/%s.png"):format(name), weight = (tonumber(item.weight) or 0) / 1000 }
+            add("ox", name, item.label, name, (tonumber(item.weight) or 0) / 1000)
         end
     elseif Bridge.framework == "vrp" then
         for name, item in pairs(vrpItems()) do
-            list[#list + 1] = { id = name, name = item.Name or name, image = (Config.ItemImage or ""):gsub("{index}", tostring(item.Index or name)), weight = tonumber(item.Weight) or 0 }
+            add("vrp", name, item.Name, item.Index or name, tonumber(item.Weight) or 0)
         end
     elseif Bridge.framework == "qbcore" then
         for name, item in pairs(QBCore.Shared.Items or {}) do
-            list[#list + 1] = { id = name, name = item.label or name, image = ("nui://qb-inventory/html/images/%s"):format(item.image or (name .. ".png")), weight = (tonumber(item.weight) or 0) / 1000 }
+            add("qbcore", name, item.label, item.image or (name .. ".png"), (tonumber(item.weight) or 0) / 1000)
         end
     elseif Bridge.framework == "esx" then
         local ok, items = pcall(function() return ESX.Items or (ESX.GetItems and ESX.GetItems()) end)
         for name, item in pairs(ok and items or {}) do
-            list[#list + 1] = { id = name, name = item.label or name, weight = tonumber(item.weight) or 0 }
+            add("esx", name, item.label, name, tonumber(item.weight) or 0)
         end
     end
     table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)

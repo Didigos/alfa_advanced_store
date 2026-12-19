@@ -6,12 +6,17 @@ import { useStore } from "@/lib/store"
 import { t } from "@/lib/i18n"
 
 // imagem do item (ou uma caixinha quando não tem)
-export function ItemThumb({ src, size = "md" }: { src?: string; size?: "sm" | "md" | "lg" }) {
-  const [broken, setBroken] = useState(false)
+export function ItemThumb({ src, fallback, size = "md" }: { src?: string; fallback?: string; size?: "sm" | "md" | "lg" }) {
+  // Tenta a imagem principal, depois a reserva (pasta do inventário) e por fim o ícone de caixa
+  const list = [src, fallback].filter((u, i, a): u is string => !!u && a.indexOf(u) === i)
+  const key = list.join("|")
+  const [state, setState] = useState({ key, step: 0 })
+  const step = state.key === key ? state.step : 0
+  const current = list[step]
   const box = size === "lg" ? "h-20" : size === "sm" ? "size-9" : "size-11"
   return (
     <div className={cx("rounded-lg bg-hover flex items-center justify-center shrink-0 overflow-hidden", box, size === "lg" && "w-full")}>
-      {src && !broken ? <img src={src} onError={() => setBroken(true)} className="max-h-[85%] max-w-[85%] object-contain" /> : <Package size={size === "lg" ? 30 : 18} className="text-faint" strokeWidth={1.5} />}
+      {current ? <img key={current} src={current} onError={() => setState({ key, step: step + 1 })} className="max-h-[85%] max-w-[85%] object-contain" /> : <Package size={size === "lg" ? 30 : 18} className="text-faint" strokeWidth={1.5} />}
     </div>
   )
 }
