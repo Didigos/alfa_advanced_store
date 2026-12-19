@@ -72,6 +72,24 @@ local function nearWholesale(source)
     return not me or S.dist(me, { x = w.x, y = w.y, z = w.z }) <= 60.0
 end
 
+-- caminhão criado pelo client: libera o motor (nation-garages desliga veículo sem state.unlocked) e chama o gancho da config
+RegisterNetEvent("alfa_advanced_store:mission:truck", function(netId)
+    local source = source
+    local mission = S.Missions[source]
+    if not mission or type(netId) ~= "number" then return end
+    if mission.truckUnlocked and mission.truckUnlocked >= 3 then return end   -- no máximo 3 caminhões por entrega
+    local vehicle = NetworkGetEntityFromNetworkId(netId)
+    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) or GetEntityType(vehicle) ~= 2 then return end
+    if NetworkGetEntityOwner(vehicle) ~= source then return end
+    if not nearWholesale(source) then return end
+    mission.truckUnlocked = (mission.truckUnlocked or 0) + 1
+    Entity(vehicle).state:set("unlocked", true, true)
+    if Config.OnTruckSpawn then
+        local ok, err = pcall(Config.OnTruckSpawn, source, vehicle, GetVehicleNumberPlateText(vehicle))
+        if not ok then print(("[alfa_advanced_store] Config.OnTruckSpawn: %s"):format(err)) end
+    end
+end)
+
 -- carregamento rápido (Config.Wholesale.manualLoad = false): uma barra só
 RegisterNetEvent("alfa_advanced_store:mission:loaded", function()
     local source = source

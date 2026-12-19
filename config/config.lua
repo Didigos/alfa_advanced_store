@@ -78,6 +78,13 @@ Config.Wholesale = {
 Config.DeliveryMarker = { type = 1, size = 1.2, color = { 45, 127, 197, 140 } }
 Config.DeliveryCancelKey = "F7"     -- tecla padrão para desistir da entrega (cada jogador pode trocar em Configurações > Teclas > FiveM)
 
+-- caminhão da entrega: roda no servidor logo depois que ele aparece (o script já marca Entity(veh).state.unlocked = true,
+-- que a nation-garages exige para o motor ligar). Use para dar a chave em outros sistemas, ex.:
+--   qb-vehiclekeys: TriggerClientEvent("vehiclekeys:client:SetOwner", source, plate)
+--   qbx_vehiclekeys: exports.qbx_vehiclekeys:GiveKeys(source, vehicle)
+function Config.OnTruckSpawn(source, vehicle, plate)
+end
+
 -- animações da entrega (dicionário, animação, duração em ms). Troque à vontade.
 Config.DeliveryAnims = {
     pickupGround = { dict = "pickup_object", clip = "pickup_low", time = 1100 },        -- pegar a caixa da pilha

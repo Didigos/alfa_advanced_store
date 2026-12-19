@@ -123,3 +123,7 @@ Department and convenience stores for FiveM (vRP, QBCore, Qbox, ESX, custom). St
 4. In game: `/lojasadmin` → New store. It is created paused where you stand; mark the points under Locations and turn it on.
 
 API, hooks and events are listed above. The UI is translated through `locales/en.lua` (`ui` table, keyed by the Portuguese text).
+
+## Caminhão da entrega e garagens
+
+O caminhão da entrega já sai destrancado e com a marca `Entity(veh).state.unlocked = true`, que a nation-garages exige para o motor ligar. Se o seu servidor usa outro sistema de chaves (qb-vehiclekeys, qbx_vehiclekeys...), dê a chave em `Config.OnTruckSpawn(source, vehicle, plate)`, no `config/config.lua`.

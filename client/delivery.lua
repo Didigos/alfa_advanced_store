@@ -158,7 +158,16 @@ local function spawnTruck()
     SetVehicleOnGroundProperly(truck)
     SetEntityAsMissionEntity(truck, true, true)
     SetVehicleNumberPlateText(truck, "ENTREGA")
+    SetVehicleDoorsLocked(truck, 1)
+    SetVehicleNeedsToBeHotwired(truck, false)
     SetModelAsNoLongerNeeded(hash)
+    -- servidor marca state.unlocked (nation-garages só deixa o motor ligar com essa marca)
+    local timeout = GetGameTimer() + 3000
+    while not NetworkGetEntityIsNetworked(truck) and GetGameTimer() < timeout do Wait(0) end
+    TriggerServerEvent("alfa_advanced_store:mission:truck", VehToNet(truck))
+    timeout = GetGameTimer() + 3000
+    while not Entity(truck).state.unlocked and GetGameTimer() < timeout do Wait(50) end
+    SetVehicleEngineOn(truck, true, true, false)
     return truck
 end
 
