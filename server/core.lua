@@ -503,7 +503,7 @@ function S.alarmById(id)
 end
 
 function S.cleanAlarm(input, current)
-    local defaults = (Config.ShopDefaults.robbery or {}).alarm or { enabled = true, sound = "burglar", duration = 60, range = 50 }
+    local defaults = (Config.ShopDefaults.robbery or {}).alarm or { enabled = true, sound = "loja", duration = 60, range = 50 }
     local a = type(input) == "table" and input or (type(current) == "table" and current or {})
     local sound = type(a.sound) == "string" and S.alarmById(a.sound) and a.sound or defaults.sound
     if not S.alarmById(sound) then sound = (Config.Alarms and Config.Alarms[1] and Config.Alarms[1].id) or sound end

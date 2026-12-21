@@ -131,6 +131,24 @@ function Admin.position(source)
     return S.ok({ pos = { x = c.x, y = c.y, z = c.z - 1.0, h = GetEntityHeading(ped) } })
 end
 
+-- staff: ir até a loja (atendente ou primeira registradora do local escolhido; sem local, o primeiro)
+function Admin.teleport(source, id, data)
+    local shop = S.Shops[tonumber(data.shopId) or -1]
+    if not shop then return S.fail(L("shop_not_found")) end
+    local wanted = tonumber(data.location)
+    local target
+    for _, loc in ipairs(shop.locations) do
+        if not wanted or loc.id == wanted then
+            target = S.anchor(loc) or loc.dock or loc.safe
+            if target then break end
+        end
+    end
+    if not target then return S.fail(L("no_location")) end
+    S.log(shop.id, "admin", id, S.playerName(id), L("log_teleport"))
+    TriggerClientEvent("alfa_advanced_store:teleport", source, { x = target.x, y = target.y, z = target.z, h = target.h or 0.0 })
+    return S.ok()
+end
+
 function Admin.logs(source, id, data)
     local where, args = { "1 = 1" }, {}
     if tonumber(data.shopId) then where[#where + 1] = "`shop_id` = ?" args[#args + 1] = tonumber(data.shopId) end

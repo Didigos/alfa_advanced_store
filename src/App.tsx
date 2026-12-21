@@ -7,6 +7,7 @@ import { ManageApp } from "@/screens/ManageApp"
 import { AdminApp } from "@/screens/AdminApp"
 import { Hud, PaymentModal } from "@/screens/Hud"
 import { isBrowser, useNuiEvent } from "@/lib/nui"
+import { alarm, type AlarmMessage } from "@/lib/alarm"
 import { useStore, type Screen } from "@/lib/store"
 import { setLocale } from "@/lib/i18n"
 import { setCurrency } from "@/lib/format"
@@ -30,6 +31,7 @@ export default function App() {
   })
   useNuiEvent<{ screen: Screen; data: unknown }>("open", (p) => open(p.screen, p.data))
   useNuiEvent("close", () => close(false))
+  useNuiEvent<AlarmMessage>("alarm", alarm)
   useNuiEvent<{ kind: "success" | "error" | "info" | "warning"; text: string }>("toast", (p) => toast(p.kind === "warning" ? "info" : p.kind, p.text))
   useNuiEvent<Prompt | false>("prompt", (p) => set({ prompt: p || null }))
   useNuiEvent<Omit<Mission, "receivedAt"> | false>("mission", (m) => set({ mission: m ? { ...m, receivedAt: Date.now() } : null }))

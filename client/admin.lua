@@ -30,3 +30,19 @@ RegisterNUICallback("mark", function(data, cb)
     if Store.open == "admin" then Store.focus(true) end
     cb(result)
 end)
+
+-- staff: ir até a loja (o servidor confere a permissão e manda o ponto)
+RegisterNetEvent("alfa_advanced_store:teleport", function(p)
+    if type(p) ~= "table" or not p.x then return end
+    if Store.open == "admin" then Store.hide() end
+    local ped = PlayerPedId()
+    DoScreenFadeOut(300)
+    while not IsScreenFadedOut() do Wait(10) end
+    if IsPedInAnyVehicle(ped, false) then TaskLeaveVehicle(ped, GetVehiclePedIsIn(ped, false), 16) Wait(100) end
+    RequestCollisionAtCoord(p.x, p.y, p.z)
+    SetEntityCoords(ped, p.x, p.y, p.z + 1.0, false, false, false, false)
+    SetEntityHeading(ped, p.h or 0.0)
+    local timeout = GetGameTimer() + 3000
+    while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() < timeout do Wait(10) end
+    DoScreenFadeIn(300)
+end)

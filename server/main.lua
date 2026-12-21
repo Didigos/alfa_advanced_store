@@ -48,6 +48,7 @@ local Staff = {
     ["admin:setOwner"] = Admin.setOwner,
     ["admin:position"] = function(source) return Admin.position(source) end,
     ["admin:logs"] = Admin.logs,
+    ["admin:teleport"] = Admin.teleport,
     ["admin:saveSettings"] = Admin.saveSettings,
 }
 

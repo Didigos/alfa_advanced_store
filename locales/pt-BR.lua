@@ -131,5 +131,7 @@ Locales["pt-BR"] = {
         log_admin_delete = "Staff apagou a loja %s · motivo: %s",
         log_admin_owner = "Staff passou a loja para %s · motivo: %s",
         log_settings = "Staff mudou as configurações gerais",
+        log_teleport = "Staff foi até a loja",
+        no_location = "A loja não tem nenhum ponto marcado.",
     },
 }
