@@ -75,7 +75,7 @@ export type AdminShop = {
   purchasable: { enabled: boolean; price: number; tax: number; priceMin: number; priceMax: number; commissionMax: number; lostAfterDays: number; inactiveDays: number; orgAllowed: boolean; cityFallback: boolean; refund: number; teamRadius: number }
   pos: { enabled: boolean; selfCheckout: boolean; queueLimit: number }
   restock: { auto: boolean; autoMinutes: number; freight: number; mission: boolean; perCrate: number; itemsPerCrate: number; cityRestock: boolean }
-  robbery: { enabled: boolean; minPolice: number; cooldown: number; registerTime: number; safeTime: number; register: [number, number]; safe: [number, number]; alert: boolean; takeVault: boolean }
+  robbery: { enabled: boolean; minPolice: number; cooldown: number; registerTime: number; safeTime: number; register: [number, number]; safe: [number, number]; alert: boolean; takeVault: boolean; alarm?: { enabled: boolean; sound: string; duration: number; range: number } }
   owner?: { kind: "city" | "player" | "org"; id?: string; group?: string; name?: string; since?: number }
   vault?: number
   employees?: { id: string; name: string; role: string }[]
@@ -84,7 +84,8 @@ export type AdminShop = {
 export type CatalogItem = { id: string; name: string; image?: string; fallback?: string; weight?: number }
 export type Model = { id: string; label: string; icon?: string }
 export type Settings = { maxShopsPerPlayer: number; maxShopsPerOrg: number; showBlips: boolean; logDays: number }
-export type AdminPayload = { shops: ShopSummary[]; models: Model[]; settings: Settings; items: CatalogItem[]; currency: string }
+export type Alarm = { id: string; label: string }
+export type AdminPayload = { shops: ShopSummary[]; models: Model[]; settings: Settings; items: CatalogItem[]; currency: string; alarms?: Alarm[] }
 export type LogRow = { id: number; shop_id?: number; shop?: string; kind: string; passport?: string; author: string; text: string; at: number }
 
 export type Brand = { name: string; logo?: { light?: string; dark?: string } }

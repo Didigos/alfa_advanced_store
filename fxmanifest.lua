@@ -21,6 +21,7 @@ client_scripts {
     "client/shop.lua",
     "client/delivery.lua",
     "client/robbery.lua",
+    "client/alarm.lua",
     "client/admin.lua",
 }
 

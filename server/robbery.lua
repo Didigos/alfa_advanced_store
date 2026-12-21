@@ -44,6 +44,17 @@ function Robbery.start(source, id, data)
     S.Robbing[source] = { shop = shop.id, location = tonumber(data.location), kind = kind, register = register, spot = spot, endsAt = S.now() + time, id = id }
     if shop.robbery.alert then
         pcall(Config.PoliceAlert, vector3(spot.x, spot.y, spot.z), { id = shop.id, name = shop.name }, kind, police)
+        -- alarme do jogo tocando na loja (cada jogador por perto ouve)
+        local alarm = shop.robbery.alarm
+        local sound = alarm and alarm.enabled and S.alarmById(alarm.sound)
+        if sound then
+            S.alarmSeq = (S.alarmSeq or 0) + 1
+            S.Robbing[source].alarm = S.alarmSeq
+            TriggerClientEvent("alfa_advanced_store:alarm", -1, {
+                key = S.alarmSeq, x = spot.x, y = spot.y, z = spot.z, name = sound.name, ref = sound.ref, bank = sound.bank,
+                duration = alarm.duration, range = alarm.range,
+            })
+        end
     end
     S.log(shop.id, "robbery", id, S.playerName(id), L("log_rob_start", kind == "safe" and L("safe") or L("register")))
     TriggerEvent("alfa_advanced_store:robbery", { shop = shop.id, source = source, id = id, kind = kind, register = register, stage = "start", coords = spot })
@@ -72,6 +83,8 @@ function Robbery.finish(source, id)
 end
 
 function Robbery.cancel(source)
+    local rob = S.Robbing[source]
+    if rob and rob.alarm then TriggerClientEvent("alfa_advanced_store:alarmStop", -1, rob.alarm) end
     S.Robbing[source] = nil
     return S.ok()
 end

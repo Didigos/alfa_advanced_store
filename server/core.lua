@@ -233,7 +233,12 @@ local function cleanLocation(input, index)
     if type(input) ~= "table" then return nil end
     -- registradoras: lista de pontos (compra, caixa do funcionário e roubo). Versões antigas tinham counter + register.
     local registers = {}
-    local source = type(input.registers) == "table" and input.registers or { input.counter, input.register }
+    local source = type(input.registers) == "table" and input.registers or {}
+    if type(input.registers) ~= "table" then
+        -- não usar { counter, register } direto: se counter for nil, o ipairs para e a registradora antiga se perde
+        if input.counter then source[#source + 1] = input.counter end
+        if input.register then source[#source + 1] = input.register end
+    end
     for _, entry in ipairs(source) do
         local point = S.vec(entry)
         local duplicate = false
@@ -387,6 +392,7 @@ function S.cleanShop(input, existing)
             safe = range(rob.safe, defaults.robbery.safe, 10000000),
             alert = S.bool(rob.alert, defaults.robbery.alert),
             takeVault = S.bool(rob.takeVault, defaults.robbery.takeVault),
+            alarm = S.cleanAlarm(rob.alarm, existing and existing.robbery and existing.robbery.alarm),
         },
         -- estado do jogo: a staff não mexe por aqui (dono, cofre, funcionários, pedidos)
         owner = existing and existing.owner or { kind = "city" },
@@ -489,6 +495,26 @@ end
 
 -----------------------------------------------------------------------------------------------------------------------------------------
 -- DADOS QUE O CLIENT PRECISA PARA DESENHAR AS LOJAS NO MAPA
+-- alarme do roubo: som da lista Config.Alarms, tempo (s) e distância (m)
+function S.alarmById(id)
+    for _, alarm in ipairs(Config.Alarms or {}) do
+        if alarm.id == id then return alarm end
+    end
+end
+
+function S.cleanAlarm(input, current)
+    local defaults = (Config.ShopDefaults.robbery or {}).alarm or { enabled = true, sound = "burglar", duration = 60, range = 50 }
+    local a = type(input) == "table" and input or (type(current) == "table" and current or {})
+    local sound = type(a.sound) == "string" and S.alarmById(a.sound) and a.sound or defaults.sound
+    if not S.alarmById(sound) then sound = (Config.Alarms and Config.Alarms[1] and Config.Alarms[1].id) or sound end
+    return {
+        enabled = S.bool(a.enabled, defaults.enabled),
+        sound = sound,
+        duration = S.int(a.duration, 5, 600, defaults.duration),
+        range = S.int(a.range, 10, 300, defaults.range),
+    }
+end
+
 -----------------------------------------------------------------------------------------------------------------------------------------
 function S.worldData()
     local list = {}

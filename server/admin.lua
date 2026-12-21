@@ -32,7 +32,7 @@ function Admin.list()
 end
 
 function Admin.payload(id)
-    return { shops = S.list(Admin.list()), models = S.list(models()), settings = S.Settings, items = S.list(Bridge.items()), currency = Config.Currency, brand = Config.Brand, roles = S.list(S.defaultRoles()) }
+    return { shops = S.list(Admin.list()), models = S.list(models()), settings = S.Settings, items = S.list(Bridge.items()), currency = Config.Currency, brand = Config.Brand, roles = S.list(S.defaultRoles()), alarms = S.list(Config.Alarms or {}) }
 end
 
 function Admin.data(source, id) return S.ok({ data = Admin.payload(id) }) end

@@ -187,7 +187,27 @@ Config.ShopDefaults = {
     purchasable = { enabled = false, price = 100000, tax = 5, priceMin = 30, priceMax = 50, commissionMax = 10, lostAfterDays = 7, inactiveDays = 14, orgAllowed = true, cityFallback = true, refund = 50, teamRadius = 150 },
     pos = { enabled = true, selfCheckout = true, queueLimit = 4, cashierDiscount = 10, managerDiscount = 20 },
     restock = { auto = true, autoMinutes = 20, freight = 80, mission = true, perCrate = 15, itemsPerCrate = 20, cityRestock = true },
-    robbery = { enabled = true, minPolice = 3, cooldown = 45, registerTime = 20, safeTime = 60, register = { 200, 600 }, safe = { 1000, 3000 }, alert = true, takeVault = false },
+    robbery = { enabled = true, minPolice = 3, cooldown = 45, registerTime = 20, safeTime = 60, register = { 200, 600 }, safe = { 1000, 3000 }, alert = true, takeVault = false,
+        alarm = { enabled = true, sound = "burglar", duration = 60, range = 50 } },   -- alarme que toca na loja quando a polícia é acionada
+}
+
+-- ALARMES DO JOGO que a staff pode escolher no painel (/lojasadmin > loja > Roubo), com botão para testar.
+-- name/ref = nome do som e do conjunto de sons do GTA. bank = banco de áudio (só para sons de DLC que não tocam sem ele).
+-- Os sons curtos (sinos) repetem sozinhos até acabar o tempo do alarme. Para tirar um som da lista, apague a linha.
+Config.Alarms = {
+    { id = "burglar",  label = "Campainha de loja",           name = "Burglar_Bell",                  ref = "Generic_Alarms" },
+    { id = "bell1",    label = "Sino de alarme 1",            name = "Bell_01",                       ref = "ALARMS_SOUNDSET" },
+    { id = "bell2",    label = "Sino de alarme 2",            name = "Bell_02",                       ref = "ALARMS_SOUNDSET" },
+    { id = "klaxon1",  label = "Buzina de alarme 1",          name = "Klaxon_01",                     ref = "ALARMS_SOUNDSET" },
+    { id = "klaxon3",  label = "Buzina de alarme 2",          name = "Klaxon_03",                     ref = "ALARMS_SOUNDSET" },
+    { id = "klaxon6",  label = "Buzina de alarme 3",          name = "Klaxon_06",                     ref = "ALARMS_SOUNDSET" },
+    { id = "electro",  label = "Alarme eletrônico",           name = "Generic_Alarm_Electronic_01",   ref = "" },
+    { id = "fire",     label = "Alarme de incêndio",          name = "Generic_Alarm_Fire_Electronic", ref = "" },
+    { id = "door",     label = "Alarme de porta de segurança", name = "Security_Door_Alarm",          ref = "Prologue_Sounds" },
+    { id = "interior", label = "Alarme interno (FIB)",        name = "Alarm_Interior",                ref = "DLC_H3_FM_FIB_Raid_Sounds" },
+    { id = "exterior", label = "Alarme externo (FIB)",        name = "Alarm_Exterior",                ref = "DLC_H3_FM_FIB_Raid_Sounds" },
+    { id = "bunker",   label = "Alarme de bunker",            name = "Bunker_Alarm_Interior",         ref = "dlc_ch_armoured_equipment_sounds" },
+    { id = "warning",  label = "Alerta contínuo",             name = "Warning_Alarm_Loop",            ref = "DLC_H4_Submarine_Crush_Depth_Sounds" },
 }
 
 -- cargos da loja e o que cada um pode fazer (o Dono muda no tablet). discount = desconto máximo no caixa (%).

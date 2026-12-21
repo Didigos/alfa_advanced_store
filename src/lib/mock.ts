@@ -87,7 +87,7 @@ export const mockAdminShop: AdminShop = {
   purchasable: { enabled: true, price: 120000, tax: 5, priceMin: 30, priceMax: 50, commissionMax: 10, lostAfterDays: 7, inactiveDays: 14, orgAllowed: true, cityFallback: true, refund: 50, teamRadius: 150 },
   pos: { enabled: true, selfCheckout: true, queueLimit: 4 },
   restock: { auto: true, autoMinutes: 20, freight: 80, mission: true, perCrate: 15, itemsPerCrate: 20, cityRestock: true },
-  robbery: { enabled: true, minPolice: 3, cooldown: 45, registerTime: 20, safeTime: 60, register: [200, 600], safe: [1000, 3000], alert: true, takeVault: false },
+  robbery: { enabled: true, minPolice: 3, cooldown: 45, registerTime: 20, safeTime: 60, register: [200, 600], safe: [1000, 3000], alert: true, takeVault: false, alarm: { enabled: true, sound: "burglar", duration: 60, range: 50 } },
   owner: { kind: "org", group: "Silva", name: "Família Silva", since: now() - 8 * 86400 }, vault: 6725,
 }
 
@@ -96,6 +96,7 @@ export const mockAdmin: AdminPayload = {
   settings: { maxShopsPerPlayer: 2, maxShopsPerOrg: 3, showBlips: true, logDays: 30 },
   models: [{ id: "convenience", label: "Conveniência" }, { id: "market", label: "Mercado" }, { id: "tools", label: "Ferramentas" }, { id: "weapons", label: "Armas" }],
   items: [{ id: "water", name: "Água mineral" }, { id: "sandwich", name: "Sanduíche natural" }, { id: "cola", name: "Refrigerante lata" }, { id: "cellphone", name: "Celular" }],
+  alarms: [{ id: "burglar", label: "Campainha de loja" }, { id: "bell1", label: "Sino de alarme 1" }, { id: "klaxon1", label: "Buzina de alarme 1" }],
   shops: [
     { id: 1, name: "Conveniência 24h", model: "convenience", active: true, locations: 2, where: "Praça Legion", ownerKind: "org", ownerName: "Família Silva", forSale: false, price: 120000, pos: true, mission: true, robbery: true, revenue: 11380, vault: 6725, products: 12 },
     { id: 2, name: "Mercado Central", model: "market", active: true, locations: 1, where: "Strawberry", ownerKind: "player", ownerName: "Bruno Teles", forSale: false, price: 150000, pos: true, mission: true, robbery: false, revenue: 9020, vault: 3100, products: 24 },

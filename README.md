@@ -33,7 +33,7 @@ Quem tem a ace `alfa_advanced_store.admin` (`add_ace group.admin alfa_advanced_s
 | `/minhaloja` | dono e funcionários | tablet da loja de qualquer lugar |
 | F7 (ou `/cancelarentrega`) | entregador | desiste da missão de entrega (a tecla muda em `Config.DeliveryCancelKey` e cada jogador pode trocar em Configurações › Teclas › FiveM) |
 
-No mundo: **E** no atendente abre a loja. Cada loja pode ter várias **registradoras**: nelas o cliente compra (**E**), quem pode vender vê **E** = abrir o caixa e **G** = comprar, e cada registradora tem a sua fila. Armado perto de uma registradora ou do cofre aparece a opção de roubar; cada registradora tem o seu tempo de espera entre roubos.
+No mundo: **E** no atendente abre a loja. Cada loja pode ter várias **registradoras**: nelas o cliente compra (**E**), quem pode vender vê **E** = abrir o caixa e **G** = comprar, e cada registradora tem a sua fila. Com **arma de fogo na mão**, a até 1,5 m de uma registradora ou do cofre, aparece a opção de roubar; cada registradora tem o seu tempo de espera entre roubos. Quando a polícia é avisada, toca um **alarme do próprio GTA** na loja (todos por perto ouvem). A staff escolhe o som numa lista, testa com "Testar som" e define a duração e a distância na aba Roubo; a lista de sons fica em `Config.Alarms`.
 
 ## O que o jogador vê
 
@@ -76,7 +76,7 @@ Quando uma organização compra, os líderes viram **Donos** e o 2º nível vira
 | Aba | O quê |
 | --- | --- |
 | Lojas | lista com dono, recursos ligados e faturamento de 7 dias; **Nova loja** a partir de um modelo |
-| Editar loja | **Geral** (nome, horário, pagamentos, grupos que podem comprar, blip) · **Locais** (até 10 por loja: atendente, cofre, doca e até 10 registradoras, marcados no jogo com E) · **Produtos** (departamentos, item, preço base, custo, estoque máx., preço de recompra, grupos) · **Venda e dono** (à venda, preço, imposto, faixa de preço, comissão, regras de perda, trocar dono) · **Caixa e reposição** · **Roubo** |
+| Editar loja | **Geral** (nome, horário, pagamentos, grupos que podem comprar, blip) · **Locais** (até 10 por loja: atendente, cofre, doca e até 10 registradoras, marcados no jogo com E) · **Produtos** (departamentos, item, preço base, custo, estoque máx., preço de recompra, grupos) · **Venda e dono** (à venda, preço, imposto, faixa de preço, comissão, regras de perda, trocar dono) · **Caixa e reposição** · **Roubo** (inclui o alarme da loja) |
 | Registros | vendas, pedidos, equipe, preços, cofre, dono, roubos e ações da staff, com filtro |
 | Configurações | lojas por jogador e por org, blips no mapa, dias de registro |
 

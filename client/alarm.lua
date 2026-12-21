@@ -1,0 +1,66 @@
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- alfa_advanced_store · alarme da loja no roubo (som do próprio GTA tocando na posição da loja)
+-----------------------------------------------------------------------------------------------------------------------------------------
+Alarm = { playing = {} }
+
+local function audioRef(ref)
+    return (type(ref) == "string" and ref ~= "") and ref or 0
+end
+
+-- toca o som na posição até acabar o tempo; os sons curtos (sinos) repetem. Só toca para quem está por perto.
+local function play(key, data)
+    if Alarm.playing[key] then return end
+    local state = { stop = false }
+    Alarm.playing[key] = state
+    CreateThread(function()
+        if type(data.bank) == "string" and data.bank ~= "" then RequestScriptAudioBank(data.bank, false) end
+        local coords = vector3(data.x, data.y, data.z)
+        local range = (data.range or 50) + 0.0
+        local endsAt = GetGameTimer() + (data.duration or 60) * 1000
+        local sound
+        while not state.stop and GetGameTimer() < endsAt do
+            local near = #(GetEntityCoords(PlayerPedId()) - coords) < range + 30.0
+            if near and (not sound or HasSoundFinished(sound)) then
+                if sound then ReleaseSoundId(sound) end
+                sound = GetSoundId()
+                PlaySoundFromCoord(sound, data.name, coords.x, coords.y, coords.z, audioRef(data.ref), false, math.floor(range), false)
+            elseif not near and sound then
+                StopSound(sound)
+                ReleaseSoundId(sound)
+                sound = nil
+            end
+            Wait(250)
+        end
+        if sound then
+            StopSound(sound)
+            ReleaseSoundId(sound)
+        end
+        Alarm.playing[key] = nil
+    end)
+end
+
+RegisterNetEvent("alfa_advanced_store:alarm", function(data)
+    if type(data) ~= "table" or type(data.name) ~= "string" then return end
+    play("rob:" .. tostring(data.key), data)
+end)
+
+RegisterNetEvent("alfa_advanced_store:alarmStop", function(key)
+    local state = Alarm.playing["rob:" .. tostring(key)]
+    if state then state.stop = true end
+end)
+
+-- painel da staff: "Testar som" toca o alarme escolhido onde a staff está, por alguns segundos
+RegisterNUICallback("alarmTest", function(data, cb)
+    cb({ success = true })
+    local old = Alarm.playing.test
+    if old then old.stop = true end
+    while Alarm.playing.test do Wait(50) end
+    if type(data) ~= "table" or data.stop then return end
+    local sound
+    for _, alarm in ipairs(Config.Alarms or {}) do
+        if alarm.id == data.sound then sound = alarm end
+    end
+    if not sound then return end
+    local c = GetEntityCoords(PlayerPedId())
+    play("test", { x = c.x, y = c.y, z = c.z, name = sound.name, ref = sound.ref, bank = sound.bank, duration = 6, range = 20 })
+end)

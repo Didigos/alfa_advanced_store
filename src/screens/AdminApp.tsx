@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react"
 import { AnimatePresence } from "motion/react"
-import { ArrowLeft, Crosshair, FileText, MapPin, Plus, Search, Settings, Store, Trash2, X } from "lucide-react"
+import { ArrowLeft, Crosshair, FileText, MapPin, Plus, Search, Settings, Store, Trash2, Volume2, X } from "lucide-react"
 import { Button, Card, Chip, Empty, Field, Input, Label, LoadError, Loading, Modal, ModalTitle, Note, Tabs, TextArea, Toggle, cx } from "@/components/ui"
 import { HeaderTitle, ItemThumb, Tablet, useEscape, useReason, type NavItem } from "@/components/common"
 import { asList, call, nui } from "@/lib/nui"
 import { feedback, useStore } from "@/lib/store"
 import { dateTime, money } from "@/lib/format"
 import { t } from "@/lib/i18n"
-import type { AdminPayload, AdminProduct, AdminShop, CatalogItem, Location, LogRow, Point, Settings as SettingsT, ShopSummary } from "@/lib/types"
+import type { AdminPayload, Alarm, AdminProduct, AdminShop, CatalogItem, Location, LogRow, Point, Settings as SettingsT, ShopSummary } from "@/lib/types"
 
 type Tab = "shops" | "logs" | "settings"
 
@@ -168,7 +168,7 @@ function ShopEditor({ id, payload, ask, onBack, onSaved }: { id: number; payload
       {tab === "products" && <ProductsTab shop={shop} patch={patch} items={asList(payload.items)} />}
       {tab === "owner" && <OwnerTab shop={shop} patch={patch} ask={ask} onChanged={(list) => { onSaved(list); load() }} />}
       {tab === "ops" && <OpsTab shop={shop} patch={patch} />}
-      {tab === "robbery" && <RobberyTab shop={shop} patch={patch} />}
+      {tab === "robbery" && <RobberyTab shop={shop} patch={patch} alarms={asList(payload.alarms)} />}
     </div>
   )
 }
@@ -450,9 +450,11 @@ function OpsTab({ shop, patch }: { shop: AdminShop; patch: (p: Partial<AdminShop
   )
 }
 
-function RobberyTab({ shop, patch }: { shop: AdminShop; patch: (p: Partial<AdminShop>) => void }) {
+function RobberyTab({ shop, patch, alarms }: { shop: AdminShop; patch: (p: Partial<AdminShop>) => void; alarms: Alarm[] }) {
   const r = shop.robbery
   const set = (v: Partial<AdminShop["robbery"]>) => patch({ robbery: { ...r, ...v } })
+  const alarm = r.alarm || { enabled: true, sound: alarms[0]?.id || "", duration: 60, range: 50 }
+  const setAlarm = (v: Partial<typeof alarm>) => set({ alarm: { ...alarm, ...v } })
   return (
     <Card className="flex flex-col gap-3 max-w-[40rem]">
       <Toggle on={r.enabled} onChange={(v) => set({ enabled: v })} label={t("Esta loja pode ser roubada")} />
@@ -468,6 +470,23 @@ function RobberyTab({ shop, patch }: { shop: AdminShop; patch: (p: Partial<Admin
         <Field label={t("até")}><Input type="number" value={r.safe[1]} onChange={(e) => set({ safe: [r.safe[0], n(e.target.value)] })} /></Field>
       </div>
       <Toggle on={r.alert} onChange={(v) => set({ alert: v })} label={t("Avisar a polícia")} />
+      {r.alert && (
+        <div className="flex flex-col gap-3 border border-divider rounded-lg p-3">
+          <Toggle on={alarm.enabled} onChange={(v) => setAlarm({ enabled: v })} label={t("Tocar alarme na loja quando a polícia for avisada")} />
+          {alarm.enabled && (
+            <div className="grid grid-cols-[1fr_auto_6.5rem_6.5rem] gap-3 items-end">
+              <Field label={t("Som do alarme")}>
+                <select value={alarm.sound} onChange={(e) => setAlarm({ sound: e.target.value })} className="h-9 px-2 bg-bg border border-line rounded-lg text-xs text-text w-full">
+                  {alarms.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+                </select>
+              </Field>
+              <Button small kind="ghost" icon={<Volume2 size={13} />} onClick={() => nui("alarmTest", { sound: alarm.sound })}>{t("Testar som")}</Button>
+              <Field label={t("Duração (s)")}><Input type="number" value={alarm.duration} onChange={(e) => setAlarm({ duration: n(e.target.value) })} /></Field>
+              <Field label={t("Ouve até (m)")}><Input type="number" value={alarm.range} onChange={(e) => setAlarm({ range: n(e.target.value) })} /></Field>
+            </div>
+          )}
+        </div>
+      )}
       <Toggle on={r.takeVault} onChange={(v) => set({ takeVault: v })} label={t("Lojas de jogador: o roubo do cofre sai do cofre da loja")} />
       <Note>{t("O dinheiro do roubo é pago sujo. O aviso à polícia usa Config.PoliceAlert (por padrão o NotifyPush da base).")}</Note>
     </Card>
