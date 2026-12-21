@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { AnimatePresence } from "motion/react"
-import { ArrowLeft, Crosshair, FileText, MapPin, Plus, Search, Settings, Store, Trash2, Volume2, X } from "lucide-react"
+import { ArrowLeft, Crosshair, FileText, MapPin, Navigation, Plus, Search, Settings, Store, Trash2, Volume2, X } from "lucide-react"
 import { Button, Card, Chip, Empty, Field, Input, Label, LoadError, Loading, Modal, ModalTitle, Note, Tabs, TextArea, Toggle, cx } from "@/components/ui"
 import { HeaderTitle, ItemThumb, Tablet, useEscape, useReason, type NavItem } from "@/components/common"
 import { asList, call, nui } from "@/lib/nui"
@@ -143,6 +143,10 @@ function ShopEditor({ id, payload, ask, onBack, onSaved }: { id: number; payload
     setBusy(false)
     if (feedback(r, t("Loja salva.")) && r.success) { onSaved(asList(r.shops)); load() }
   }
+  const teleport = async () => {
+    const r = await call("admin:teleport", { shopId: id })
+    feedback(r)
+  }
   const remove = async () => {
     const why = await ask(t("Apagar {n}?", { n: shop.name }))
     if (!why) return
@@ -156,6 +160,7 @@ function ShopEditor({ id, payload, ask, onBack, onSaved }: { id: number; payload
         <Button small kind="ghost" icon={<ArrowLeft size={14} />} onClick={onBack}>{t("Voltar")}</Button>
         <div className="flex-1 font-title font-extrabold text-base text-text truncate">{shop.name}</div>
         <Toggle on={shop.active} onChange={(v) => patch({ active: v })} label={shop.active ? t("Ativa") : t("Pausada")} />
+        <Button kind="ghost" icon={<Navigation size={13} />} onClick={teleport} title={t("Teleporta você para a loja (pontos salvos)")}>{t("Ir até a loja")}</Button>
         <Button kind="danger" icon={<Trash2 size={13} />} onClick={remove}>{t("Apagar")}</Button>
         <Button kind="primary" disabled={!dirty || busy} onClick={save}>{t("Salvar")}</Button>
       </div>
@@ -257,6 +262,7 @@ function PlacesTab({ shop, patch }: { shop: AdminShop; patch: (p: Partial<AdminS
               <Input value={loc.label} onChange={(e) => setLoc(index, { label: e.target.value })} className="w-64" />
               <Input value={loc.npcModel || ""} onChange={(e) => setLoc(index, { npcModel: e.target.value })} placeholder={t("Modelo do NPC (opcional)")} className="w-64" />
               <div className="flex-1" />
+              <Button small kind="ghost" icon={<Navigation size={12} />} onClick={() => call("admin:teleport", { shopId: shop.id, location: loc.id }).then((r) => feedback(r))}>{t("Ir até lá")}</Button>
               <Button small kind="danger" icon={<X size={12} />} onClick={() => patch({ locations: shop.locations.filter((_, i) => i !== index) })}>{t("Tirar local")}</Button>
             </div>
             <div className="grid grid-cols-3 gap-2">
