@@ -45,13 +45,13 @@ function Robbery.start(source, id, data)
     if shop.robbery.alert then
         pcall(Config.PoliceAlert, vector3(spot.x, spot.y, spot.z), { id = shop.id, name = shop.name }, kind, police)
         -- alarme do jogo tocando na loja (cada jogador por perto ouve)
-        local alarm = shop.robbery.alarm
-        local sound = alarm and alarm.enabled and S.alarmById(alarm.sound)
+        local alarm = S.cleanAlarm(shop.robbery.alarm)   -- som que saiu da lista volta para o padrão
+        local sound = alarm.enabled and S.alarmById(alarm.sound)
         if sound then
             S.alarmSeq = (S.alarmSeq or 0) + 1
             S.Robbing[source].alarm = S.alarmSeq
             TriggerClientEvent("alfa_advanced_store:alarm", -1, {
-                key = S.alarmSeq, x = spot.x, y = spot.y, z = spot.z, name = sound.name, ref = sound.ref, bank = sound.bank,
+                key = S.alarmSeq, x = spot.x, y = spot.y, z = spot.z, name = sound.name, ref = sound.ref, bank = sound.bank, file = sound.file, volume = sound.volume,
                 duration = alarm.duration, range = alarm.range,
             })
         end

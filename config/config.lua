@@ -188,26 +188,32 @@ Config.ShopDefaults = {
     pos = { enabled = true, selfCheckout = true, queueLimit = 4, cashierDiscount = 10, managerDiscount = 20 },
     restock = { auto = true, autoMinutes = 20, freight = 80, mission = true, perCrate = 15, itemsPerCrate = 20, cityRestock = true },
     robbery = { enabled = true, minPolice = 3, cooldown = 45, registerTime = 20, safeTime = 60, register = { 200, 600 }, safe = { 1000, 3000 }, alert = true, takeVault = false,
-        alarm = { enabled = true, sound = "burglar", duration = 60, range = 50 } },   -- alarme que toca na loja quando a polícia é acionada
+        alarm = { enabled = true, sound = "loja", duration = 60, range = 50 } },   -- alarme que toca na loja quando a polícia é acionada
 }
 
--- ALARMES DO JOGO que a staff pode escolher no painel (/lojasadmin > loja > Roubo), com botão para testar.
--- name/ref = nome do som e do conjunto de sons do GTA. bank = banco de áudio (só para sons de DLC que não tocam sem ele).
--- Os sons curtos (sinos) repetem sozinhos até acabar o tempo do alarme. Para tirar um som da lista, apague a linha.
+-- ALARMES que a staff pode escolher no painel (/lojasadmin > loja > Roubo), com botão para testar.
+--   Som do GTA: name/ref = nome do som e do conjunto de sons. bank = banco de áudio (opcional).
+--   Arquivo próprio: file = arquivo .ogg/.mp3 em web/sounds/ (ou um link https://). Toca pela interface,
+--   com volume que diminui com a distância. volume = 0.0 a 1.0.
+-- Os sons curtos repetem sozinhos até acabar o tempo do alarme. Para tirar um som da lista, apague a linha.
+-- Muitos sons do jogo base (sinos, buzinas) não tocam fora das missões; os de DLC abaixo tocam direto.
 Config.Alarms = {
-    { id = "burglar",  label = "Campainha de loja",           name = "Burglar_Bell",                  ref = "Generic_Alarms" },
-    { id = "bell1",    label = "Sino de alarme 1",            name = "Bell_01",                       ref = "ALARMS_SOUNDSET" },
-    { id = "bell2",    label = "Sino de alarme 2",            name = "Bell_02",                       ref = "ALARMS_SOUNDSET" },
-    { id = "klaxon1",  label = "Buzina de alarme 1",          name = "Klaxon_01",                     ref = "ALARMS_SOUNDSET" },
-    { id = "klaxon3",  label = "Buzina de alarme 2",          name = "Klaxon_03",                     ref = "ALARMS_SOUNDSET" },
-    { id = "klaxon6",  label = "Buzina de alarme 3",          name = "Klaxon_06",                     ref = "ALARMS_SOUNDSET" },
-    { id = "electro",  label = "Alarme eletrônico",           name = "Generic_Alarm_Electronic_01",   ref = "" },
-    { id = "fire",     label = "Alarme de incêndio",          name = "Generic_Alarm_Fire_Electronic", ref = "" },
-    { id = "door",     label = "Alarme de porta de segurança", name = "Security_Door_Alarm",          ref = "Prologue_Sounds" },
-    { id = "interior", label = "Alarme interno (FIB)",        name = "Alarm_Interior",                ref = "DLC_H3_FM_FIB_Raid_Sounds" },
-    { id = "exterior", label = "Alarme externo (FIB)",        name = "Alarm_Exterior",                ref = "DLC_H3_FM_FIB_Raid_Sounds" },
-    { id = "bunker",   label = "Alarme de bunker",            name = "Bunker_Alarm_Interior",         ref = "dlc_ch_armoured_equipment_sounds" },
-    { id = "warning",  label = "Alerta contínuo",             name = "Warning_Alarm_Loop",            ref = "DLC_H4_Submarine_Crush_Depth_Sounds" },
+    { id = "loja",      label = "Campainha de loja",             file = "store_bell.ogg",       volume = 0.6 },
+    { id = "seguranca", label = "Sirene de segurança",           file = "security_twotone.ogg", volume = 0.45 },
+    { id = "bipe",      label = "Bipe de alarme",                file = "alarm_beeps.ogg",      volume = 0.4 },
+    { id = "interior",  label = "Alarme interno (FIB)",          name = "Alarm_Interior",        ref = "DLC_H3_FM_FIB_Raid_Sounds" },
+    { id = "exterior",  label = "Alarme externo (FIB)",          name = "Alarm_Exterior",        ref = "DLC_H3_FM_FIB_Raid_Sounds" },
+    { id = "bunker",    label = "Alarme de bunker",              name = "Bunker_Alarm_Interior", ref = "dlc_ch_armoured_equipment_sounds" },
+    -- a testar: confira com o botão "Testar som" e apague os que não tocarem
+    { id = "bunker2",   label = "Alarme de bunker externo (a testar)", name = "Bunker_Alarm_Exterior",    ref = "dlc_ch_armoured_equipment_sounds" },
+    { id = "fazenda",   label = "Alarme da fazenda (a testar)",   name = "alarm_loop",               ref = "dlc_xm_farm_sounds" },
+    { id = "silo",      label = "Alarme do silo (a testar)",      name = "silo_alarm_loop",          ref = "dlc_xm_silo_finale_sounds" },
+    { id = "submarino", label = "Alarme do submarino (a testar)", name = "alarm_loop",               ref = "dlc_xm_submarine_sounds" },
+    { id = "escolta",   label = "Alarme de escolta (a testar)",   name = "alarm_loop",               ref = "DLC_SM_Escort_Sounds" },
+    { id = "carga",     label = "Alarme do avião de carga (a testar)", name = "cargo_alarm_loop",    ref = "DLC_SM_Cargo_Plane_Sounds" },
+    { id = "portao",    label = "Alarme do portão da ilha (a testar)", name = "Alarm_Interior_Gate_Loop", ref = "DLC_H4_Island_Alarms_Sounds" },
+    { id = "aviao",     label = "Alarme de avião (a testar)",     name = "Plane_Alarm_Loop",         ref = "DLC_GR_WVM_Oppressor2_Sounds" },
+    { id = "scanner",   label = "Alarme de scanner (a testar)",   name = "scanner_alarm_os",         ref = "dlc_xm_iaa_player_facility_sounds" },
 }
 
 -- cargos da loja e o que cada um pode fazer (o Dono muda no tablet). discount = desconto máximo no caixa (%).
